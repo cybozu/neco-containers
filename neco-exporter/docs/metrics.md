@@ -13,6 +13,7 @@ Each collector's scope should match `--scope` to use.
 | [`kubelet`](#kubelet)                 | `node`    | Report kubelet's systemReserved cpu/memory |
 | [`networkfence`](#networkfence)       | `cluster` | Monitor NetworkFence resources      |
 | [`nicirq`](#nicirq)                   | `node`    | Report which CPU handles each NIC queue interrupt |
+| [`route`](#route)                     | `node`    | Watch default routes of the node   |
 | [`collector`](#collector)             | (both)    | neco-exporter and collectors status |
 
 ## bpf
@@ -215,6 +216,75 @@ Information about `NetworkFence` resources.
 | `driver`      | CSI driver name                              |
 | `fence_state` | Fence state (`Fenced`/`Unfenced`)            |
 | `result`      | Operation result (e.g. `Succeeded`/`Failed`) |
+
+## route
+
+The `route` collector watches the IPv4 default routes (`0.0.0.0/0`) in the main table of the node.
+The Pod must use `hostNetwork: true`.
+
+It keeps a copy of the table, taken by dumps.
+It dumps the table when route notifications arrive, at most once a second,
+and every 30 seconds, because Linux does not notify some removals, e.g. routes removed when their device goes down.
+The exporter fails at the start if the table cannot be read within 60 seconds.
+
+Run it alone in a dedicated DaemonSet (`--collectors=route`).
+A node losing its default route may also lose the route to the scraper.
+The logs and `route_changes_total` still record the outage if the process keeps running,
+so do not enable collectors that may stop or restart the Pod together, e.g. the ones using the Kubernetes API.
+The counters are reset when the exporter restarts.
+
+| Level  | Message                     | Attributes                                     |
+| ------ | --------------------------- | ---------------------------------------------- |
+| `INFO` | `default route changed`     | `op`, `metric`, `protocol`, `type`, `nexthops` |
+| `WARN` | `default route is missing`  | `detected_by`, `not_before`                    |
+| `INFO` | `default route is restored` | `detected_by`, `not_before`                    |
+
+`default route changed` is logged for every notification of a default route.
+Changes without notifications, e.g. next hops marked dead, are not logged.
+
+`default route is missing` and `default route is restored` are logged when `route_default_present` changes.
+The change happened after `not_before`:
+
+- `detected_by="notification"`: `not_before` is when the first notification of a default route since the previous dump was received.
+- `detected_by="dump"`: `not_before` is the start of the previous dump, normally within 30 seconds.
+
+At the start, `default route is missing` is logged without `not_before` if the node has no default route.
+
+### `route_default_present`
+
+`1` if the main table has a default route, even one without usable next hops, `0` otherwise.
+To alert when the node cannot use its default routes:
+
+```promql
+sum by (node) (neco_node_route_default_nexthops) == 0 or neco_node_route_default_present == 0
+```
+
+| Label  | Description                              |
+| ------ | ---------------------------------------- |
+| `node` | Node name (from the `NODE_NAME` env var) |
+
+### `route_default_nexthops`
+
+Number of usable next hops of the default routes with the metric.
+Next hops marked `dead` or `linkdown` are not counted, and routes other than `unicast`, e.g. `unreachable`, have none.
+Routes using nexthop objects (`nhid`) are counted as one next hop.
+
+| Label    | Description                                                 |
+| -------- | ----------------------------------------------------------- |
+| `node`   | Node name (from the `NODE_NAME` env var)                    |
+| `metric` | Metric (priority) of the route, e.g. `32` for BIRD's routes |
+
+### `route_changes_total`
+
+Number of IPv4 route notifications for the main table.
+A steady rate of `op="delete"` with `protocol="bird"` means that BIRD deletes and adds the same routes repeatedly.
+
+| Label      | Description                                                    |
+| ---------- | -------------------------------------------------------------- |
+| `node`     | Node name (from the `NODE_NAME` env var)                       |
+| `protocol` | Routing protocol of the route                                  |
+| `op`       | `add`, `replace` (an existing route was replaced), or `delete` |
+| `default`  | `true` for default routes, `false` for the other routes        |
 
 ## collector
 
