@@ -15,6 +15,11 @@ import (
 )
 
 var _ = Describe("validate Pod webhook", func() {
+	It("should reject empty image prefixes", func() {
+		_, err := NewPodValidator(nil, nil, []string{"quay.io/cybozu/", ""}, false)
+		Expect(err).To(HaveOccurred())
+	})
+
 	It("should allow a Pod having trusted images", func() {
 		podManifest := `apiVersion: v1
 kind: Pod

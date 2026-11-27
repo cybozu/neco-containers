@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"net"
 	"os"
-	"slices"
 	"strconv"
 
 	"github.com/spf13/pflag"
@@ -61,9 +60,6 @@ func main() {
 	// The error is ignored because fs is created with pflag.ExitOnError.
 	// Parse never returns an error; it exits the process instead.
 	_ = fs.Parse(os.Args[1:])
-
-	// Drop empty prefixes such as the one in "a/,", because an empty prefix matches every image.
-	config.validImagePrefixes = slices.DeleteFunc(config.validImagePrefixes, func(p string) bool { return p == "" })
 
 	config.imagePermissive = os.Getenv("VPOD_IMAGE_PERMISSIVE") == "true"
 	config.ephemeralStoragePermissive = os.Getenv("VPOD_EPHEMERAL_STORAGE_PERMISSIVE") == "true"

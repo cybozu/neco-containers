@@ -52,7 +52,11 @@ func run(addr string, port int, conf *hooks.Config) error {
 	wh := mgr.GetWebhookServer()
 	wh.Register("/mutate-pod", hooks.NewPodMutator(mgr.GetClient(), dec, config.ephemeralStoragePermissive))
 	wh.Register("/mutate-pod-cpu-request-reduce", hooks.NewPodCPURequestReducer(mgr.GetClient(), dec, ctrl.Log.WithName("reducer"), config.cpuRequestReducerEnabled))
-	wh.Register("/validate-pod", hooks.NewPodValidator(mgr.GetClient(), dec, config.validImagePrefixes, config.imagePermissive))
+	pv, err := hooks.NewPodValidator(mgr.GetClient(), dec, config.validImagePrefixes, config.imagePermissive)
+	if err != nil {
+		return err
+	}
+	wh.Register("/validate-pod", pv)
 	wh.Register("/mutate-projectcontour-io-httpproxy", hooks.NewContourHTTPProxyMutator(mgr.GetClient(), dec, config.httpProxyDefaultClass, &conf.HTTPProxyMutatorConfig))
 	wh.Register("/validate-projectcontour-io-httpproxy", hooks.NewContourHTTPProxyValidator(mgr.GetClient(), dec))
 	wh.Register("/validate-grafana-integreatly-org-grafanadashboard", hooks.NewGrafanaDashboardValidator(mgr.GetClient(), dec))

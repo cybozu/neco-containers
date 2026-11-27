@@ -139,7 +139,9 @@ var _ = BeforeSuite(func() {
 	permissive := os.Getenv("TEST_PERMISSIVE") == "true"
 	wh.Register(podMutatingWebhookPath, NewPodMutator(mgr.GetClient(), dec, permissive))
 	wh.Register(podCPURequestReduceWebhookPath, NewPodCPURequestReducer(mgr.GetClient(), dec, logf.Log.WithName("reducer"), isPodCPUReqeustReducerEnabled()))
-	wh.Register(podValidatingWebhookPath, NewPodValidator(mgr.GetClient(), dec, []string{"quay.io/cybozu/"}, permissive))
+	pv, err := NewPodValidator(mgr.GetClient(), dec, []string{"quay.io/cybozu/"}, permissive)
+	Expect(err).NotTo(HaveOccurred())
+	wh.Register(podValidatingWebhookPath, pv)
 	if isHTTPProxyMutationDisabled() {
 		wh.Register(contourMutatingWebhookPath, &webhook.Admission{Handler: &nullWebhook{}})
 	} else {
