@@ -231,6 +231,68 @@ func TestTunnelClientCanceled(t *testing.T) {
 	}
 }
 
+// TestTunnelAbortedResponse checks that the access log is written
+// even if the response body is aborted after the headers are sent.
+// ReverseProxy panics with http.ErrAbortHandler in that case.
+func TestTunnelAbortedResponse(t *testing.T) {
+	cases := []struct {
+		name string
+		// cancel is true if the client cancels the request.
+		// Otherwise, the backend aborts the response.
+		cancel   bool
+		expected int
+	}{
+		{name: "ClientCanceled", cancel: true, expected: statusClientClosedRequest},
+		{name: "BackendAborted", cancel: false, expected: http.StatusBadGateway},
+	}
+
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			abort := make(chan struct{})
+			inner := startBackend(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				// Send the headers and a part of the body.
+				// Without Content-Length, ReverseProxy flushes them to the client immediately.
+				w.Write([]byte("partial"))            //nolint:errcheck
+				http.NewResponseController(w).Flush() //nolint:errcheck
+				select {
+				case <-r.Context().Done():
+				case <-abort:
+					panic(http.ErrAbortHandler)
+				}
+			}))
+			logBuf := captureLog(t)
+			tunnel := startTunnel(t, inner)
+
+			ctx, cancel := context.WithCancel(t.Context())
+			defer cancel()
+			req, err := http.NewRequestWithContext(ctx, http.MethodGet, tunnel.URL, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			req.Host = "abc1234.bmc.example.com"
+			resp, err := tunnel.Client().Do(req)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer resp.Body.Close() //nolint:errcheck
+
+			// Abort the response after the client receives the headers.
+			if c.cancel {
+				cancel()
+			} else {
+				close(abort)
+			}
+			if _, err := io.ReadAll(resp.Body); err == nil {
+				t.Error("reading the body should fail")
+			}
+
+			if status := waitAccessLogStatus(logBuf); status != c.expected {
+				t.Errorf("expected the access log with status %d, got %d\n%s", c.expected, status, logBuf.Bytes())
+			}
+		})
+	}
+}
+
 // Helpers for the tests of the tunnel.
 
 // startBackend starts a TLS server as a BMC, and returns its port.

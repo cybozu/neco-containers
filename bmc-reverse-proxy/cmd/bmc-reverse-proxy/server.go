@@ -90,32 +90,51 @@ func accessLog(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		startTime := time.Now()
 		lw := newLoggingResponseWriter(w)
+		defer func() {
+			// httputil.ReverseProxy panics with http.ErrAbortHandler
+			// if copying the response body fails after the headers are sent.
+			// Log the request anyway, and re-panic so that net/http aborts the response.
+			v := recover()
+			status := lw.status
+			if v != nil {
+				status = http.StatusBadGateway
+				if r.Context().Err() != nil {
+					status = statusClientClosedRequest
+				}
+			}
+			writeAccessLog(r, lw, status, time.Since(startTime))
+			if v != nil {
+				panic(v)
+			}
+		}()
 		next.ServeHTTP(lw, r)
-
-		attrs := []slog.Attr{
-			slog.Float64("response_time", time.Since(startTime).Seconds()),
-			slog.String("protocol", r.Proto),
-			slog.Int("http_status_code", lw.status),
-			slog.String("http_method", r.Method),
-			slog.String("url", r.RequestURI),
-			slog.String("http_host", r.Host),
-			slog.Int64("request_size", r.ContentLength),
-			slog.Int64("response_size", lw.size),
-		}
-		if ip, _, err := net.SplitHostPort(r.RemoteAddr); err == nil {
-			attrs = append(attrs, slog.String("remote_ipaddr", ip))
-		}
-		if ua := r.Header.Get("User-Agent"); ua != "" {
-			attrs = append(attrs, slog.String("http_user_agent", ua))
-		}
-
-		lv := slog.LevelInfo
-		switch {
-		case lw.status >= 500:
-			lv = slog.LevelError
-		case lw.status >= 400:
-			lv = slog.LevelWarn
-		}
-		slog.LogAttrs(r.Context(), lv, "access", attrs...)
 	})
+}
+
+func writeAccessLog(r *http.Request, lw *loggingResponseWriter, status int, responseTime time.Duration) {
+	attrs := []slog.Attr{
+		slog.Float64("response_time", responseTime.Seconds()),
+		slog.String("protocol", r.Proto),
+		slog.Int("http_status_code", status),
+		slog.String("http_method", r.Method),
+		slog.String("url", r.RequestURI),
+		slog.String("http_host", r.Host),
+		slog.Int64("request_size", r.ContentLength),
+		slog.Int64("response_size", lw.size),
+	}
+	if ip, _, err := net.SplitHostPort(r.RemoteAddr); err == nil {
+		attrs = append(attrs, slog.String("remote_ipaddr", ip))
+	}
+	if ua := r.Header.Get("User-Agent"); ua != "" {
+		attrs = append(attrs, slog.String("http_user_agent", ua))
+	}
+
+	lv := slog.LevelInfo
+	switch {
+	case status >= 500:
+		lv = slog.LevelError
+	case status >= 400:
+		lv = slog.LevelWarn
+	}
+	slog.LogAttrs(r.Context(), lv, "access", attrs...)
 }
