@@ -2,7 +2,9 @@ package hooks
 
 import (
 	"context"
+	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 
 	corev1 "k8s.io/api/core/v1"
@@ -22,14 +24,18 @@ type podValidator struct {
 }
 
 // NewPodValidator creates a webhook handler for Pod.
-func NewPodValidator(c client.Client, dec admission.Decoder, validImagePrefixes []string, imagePermissive bool) http.Handler {
+func NewPodValidator(c client.Client, dec admission.Decoder, validImagePrefixes []string, imagePermissive bool) (http.Handler, error) {
+	// An empty prefix matches every image, so it must be a misconfiguration.
+	if slices.Contains(validImagePrefixes, "") {
+		return nil, fmt.Errorf("valid image prefixes must not contain an empty string: %q", validImagePrefixes)
+	}
 	v := &podValidator{
 		client:          c,
 		decoder:         dec,
 		validPrefixes:   validImagePrefixes,
 		imagePermissive: imagePermissive,
 	}
-	return &webhook.Admission{Handler: v}
+	return &webhook.Admission{Handler: v}, nil
 }
 
 func (v *podValidator) Handle(ctx context.Context, req admission.Request) admission.Response {

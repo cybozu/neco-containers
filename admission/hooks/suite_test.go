@@ -48,12 +48,14 @@ var (
 	podCPURequestReduceWebhookPath                 = "/mutate-pod-cpu-request-reduce"
 )
 
-var scheme *runtime.Scheme
-var k8sConfig *rest.Config
-var k8sClient client.Client
-var testEnv *envtest.Environment
-var testCtx = context.Background()
-var testCancel context.CancelFunc
+var (
+	scheme     *runtime.Scheme
+	k8sConfig  *rest.Config
+	k8sClient  client.Client
+	testEnv    *envtest.Environment
+	testCtx    = context.Background()
+	testCancel context.CancelFunc
+)
 
 func TestAPIs(t *testing.T) {
 	RegisterFailHandler(Fail)
@@ -137,7 +139,9 @@ var _ = BeforeSuite(func() {
 	permissive := os.Getenv("TEST_PERMISSIVE") == "true"
 	wh.Register(podMutatingWebhookPath, NewPodMutator(mgr.GetClient(), dec, permissive))
 	wh.Register(podCPURequestReduceWebhookPath, NewPodCPURequestReducer(mgr.GetClient(), dec, logf.Log.WithName("reducer"), isPodCPUReqeustReducerEnabled()))
-	wh.Register(podValidatingWebhookPath, NewPodValidator(mgr.GetClient(), dec, []string{"quay.io/cybozu/"}, permissive))
+	pv, err := NewPodValidator(mgr.GetClient(), dec, []string{"quay.io/cybozu/"}, permissive)
+	Expect(err).NotTo(HaveOccurred())
+	wh.Register(podValidatingWebhookPath, pv)
 	if isHTTPProxyMutationDisabled() {
 		wh.Register(contourMutatingWebhookPath, &webhook.Admission{Handler: &nullWebhook{}})
 	} else {
@@ -175,7 +179,6 @@ var _ = BeforeSuite(func() {
 		conn.Close()
 		return nil
 	}).Should(Succeed())
-
 })
 
 var _ = AfterSuite(func() {
