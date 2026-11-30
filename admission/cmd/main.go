@@ -24,6 +24,7 @@ var config struct {
 	configPath                 string
 	validImagePrefixes         []string
 	imagePermissive            bool
+	resourceRequestPermissive  bool
 	ephemeralStoragePermissive bool
 	cpuRequestReducerEnabled   bool
 	zapOpts                    zap.Options
@@ -62,6 +63,7 @@ func main() {
 	_ = fs.Parse(os.Args[1:])
 
 	config.imagePermissive = os.Getenv("VPOD_IMAGE_PERMISSIVE") == "true"
+	config.resourceRequestPermissive = os.Getenv("VPOD_RESOURCE_REQUEST_PERMISSIVE") == "true"
 	config.ephemeralStoragePermissive = os.Getenv("VPOD_EPHEMERAL_STORAGE_PERMISSIVE") == "true"
 	config.cpuRequestReducerEnabled = os.Getenv("VPOD_CPU_REQUEST_REDUCE_ENABLE") == "true"
 

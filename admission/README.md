@@ -83,6 +83,11 @@ PodValidator validates Pod specifications as follows:
     - Valid prefixes are given through `--valid-image-prefix` command-line flags.
     - If `VPOD_IMAGE_PERMISSIVE=true` envvar is set, this does not deny Pods but issues an warning.
 
+- Check that CPU and memory requests are set for all containers and init containers when creating a Pod.
+    - A Pod-level request in `spec.resources.requests` also satisfies this check.
+    - If `VPOD_RESOURCE_REQUEST_PERMISSIVE=true` envvar is set, this does not deny Pods but issues warnings.
+    - Violations are counted by `neco_admission_pod_missing_resource_requests_total` with a `namespace` label, excluding dry runs.
+
 ## GrafanaDashboardValidator
 
 GrafanaDashboardValidator validates [GrafanaDashboard](https://grafana-operator.github.io/grafana-operator/docs/api/#grafanadashboard).

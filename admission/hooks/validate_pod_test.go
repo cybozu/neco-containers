@@ -16,7 +16,7 @@ import (
 
 var _ = Describe("validate Pod webhook", func() {
 	It("should reject empty image prefixes", func() {
-		_, err := NewPodValidator(nil, nil, []string{"quay.io/cybozu/", ""}, false)
+		_, err := NewPodValidator(nil, nil, []string{"quay.io/cybozu/", ""}, false, false)
 		Expect(err).To(HaveOccurred())
 	})
 
