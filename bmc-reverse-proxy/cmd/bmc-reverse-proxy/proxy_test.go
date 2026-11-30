@@ -158,7 +158,27 @@ func TestTunnel(t *testing.T) {
 // It also checks that the access log records 101.
 // ReverseProxy writes the 101 response to the hijacked connection, not via WriteHeader.
 func TestTunnelUpgrade(t *testing.T) {
-	inner := startBackend(t, http.HandlerFunc(echoProtocolHandler))
+	// upgradeToEchoHeaders is the end of the headers to switch to "echo".
+	// "echo" is a protocol only for the test.
+	const upgradeToEchoHeaders = "Connection: Upgrade\r\nUpgrade: echo\r\n\r\n"
+
+	// The backend switches to the echo protocol.
+	// It is like a BMC switching to WebSocket for the virtual console.
+	// It takes over the connection by Hijack, and sends back a line it receives.
+	inner := startBackend(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		conn, brw, err := http.NewResponseController(w).Hijack()
+		if err != nil {
+			t.Error(err)
+			return
+		}
+		defer conn.Close() //nolint:errcheck
+
+		_, _ = brw.WriteString("HTTP/1.1 101 Switching Protocols\r\n" + upgradeToEchoHeaders)
+		_ = brw.Flush()
+		line, _ := brw.ReadString('\n')
+		_, _ = brw.WriteString(line)
+		_ = brw.Flush()
+	}))
 	logBuf := captureLog(t)
 	tunnel := startTunnel(t, inner)
 
@@ -312,27 +332,6 @@ func startTunnel(t *testing.T, inner uint16) *httptest.Server {
 	tunnel := httptest.NewServer(p.tunnelHandler(inner))
 	t.Cleanup(tunnel.Close)
 	return tunnel
-}
-
-// upgradeToEchoHeaders is the end of the headers to switch to "echo".
-// "echo" is a protocol only for the tests.
-const upgradeToEchoHeaders = "Connection: Upgrade\r\nUpgrade: echo\r\n\r\n"
-
-// echoProtocolHandler switches to the echo protocol.
-// It is like a BMC switching to WebSocket for the virtual console.
-// It takes over the connection by Hijack, and sends back a line it receives.
-func echoProtocolHandler(w http.ResponseWriter, r *http.Request) {
-	conn, brw, err := http.NewResponseController(w).Hijack()
-	if err != nil {
-		return
-	}
-	defer conn.Close() //nolint:errcheck
-
-	_, _ = brw.WriteString("HTTP/1.1 101 Switching Protocols\r\n" + upgradeToEchoHeaders)
-	_ = brw.Flush()
-	line, _ := brw.ReadString('\n')
-	_, _ = brw.WriteString(line)
-	_ = brw.Flush()
 }
 
 // captureLog makes slog write JSON logs to the returned buffer during the test.
