@@ -95,14 +95,16 @@ func accessLog(next http.Handler) http.Handler {
 			// if copying the response body fails after the headers are sent.
 			// Log the request anyway, and re-panic so that net/http aborts the response.
 			v := recover()
-			status := lw.status
-			if v != nil {
-				status = http.StatusBadGateway
-				if r.Context().Err() != nil {
-					status = statusClientClosedRequest
-				}
+			switch {
+			case v == nil:
+			case r.Context().Err() != nil:
+				lw.status = statusClientClosedRequest
+			case v == http.ErrAbortHandler:
+				lw.status = http.StatusBadGateway
+			default:
+				lw.status = http.StatusInternalServerError
 			}
-			writeAccessLog(r, lw, status, time.Since(startTime))
+			writeAccessLog(r, lw, time.Since(startTime))
 			if v != nil {
 				panic(v)
 			}
@@ -111,11 +113,11 @@ func accessLog(next http.Handler) http.Handler {
 	})
 }
 
-func writeAccessLog(r *http.Request, lw *loggingResponseWriter, status int, responseTime time.Duration) {
+func writeAccessLog(r *http.Request, lw *loggingResponseWriter, responseTime time.Duration) {
 	attrs := []slog.Attr{
 		slog.Float64("response_time", responseTime.Seconds()),
 		slog.String("protocol", r.Proto),
-		slog.Int("http_status_code", status),
+		slog.Int("http_status_code", lw.status),
 		slog.String("http_method", r.Method),
 		slog.String("url", r.RequestURI),
 		slog.String("http_host", r.Host),
@@ -131,9 +133,9 @@ func writeAccessLog(r *http.Request, lw *loggingResponseWriter, status int, resp
 
 	lv := slog.LevelInfo
 	switch {
-	case status >= 500:
+	case lw.status >= 500:
 		lv = slog.LevelError
-	case status >= 400:
+	case lw.status >= 400:
 		lv = slog.LevelWarn
 	}
 	slog.LogAttrs(r.Context(), lv, "access", attrs...)
