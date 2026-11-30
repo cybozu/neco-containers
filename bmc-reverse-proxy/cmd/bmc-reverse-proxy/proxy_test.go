@@ -5,7 +5,6 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -110,47 +109,69 @@ func TestLookupBMCAddress(t *testing.T) {
 	})
 }
 
+// The tests of the tunnel are written in the same steps:
+//  1. Start a tunnel with a backend handler by startTunnel.
+//  2. Send a request to the tunnel.
+//  3. Check the status code in the access log by expectAccessLogStatus.
+
 // TestTunnel checks that requests are forwarded to the BMC address in the resolve map.
 // Requests for unknown hosts must not be forwarded.
 func TestTunnel(t *testing.T) {
-	var backendRequests atomic.Int32
-	inner := startBackend(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		backendRequests.Add(1)
-		fmt.Fprintf(w, "%s %s", r.Host, r.URL.RequestURI()) //nolint:errcheck
-	}))
-	tunnel := startTunnel(t, inner)
+	// The query contains ";", which ReverseProxy removes by default.
+	const path = "/foo?a=1;b=2"
 
-	get := func(host string) (int, string) {
-		t.Helper()
-		// The query contains ";", which ReverseProxy removes by default.
-		req, err := http.NewRequest(http.MethodGet, tunnel.URL+"/foo?a=1;b=2", nil)
-		if err != nil {
-			t.Fatal(err)
-		}
-		req.Host = host
-		resp, err := tunnel.Client().Do(req)
-		if err != nil {
-			t.Fatal(err)
-		}
-		defer resp.Body.Close() //nolint:errcheck
-		body, err := io.ReadAll(resp.Body)
-		if err != nil {
-			t.Fatal(err)
-		}
-		return resp.StatusCode, string(body)
+	cases := []struct {
+		name           string
+		host           string
+		expectedStatus int
+		expectedBody   string
+		forwarded      bool
+	}{
+		{
+			name:           "KnownHost",
+			host:           knownHost,
+			expectedStatus: http.StatusOK,
+			expectedBody:   knownHost + " " + path,
+			forwarded:      true,
+		},
+		{
+			name:           "UnknownHost",
+			host:           "unknown.bmc.example.com",
+			expectedStatus: http.StatusNotFound,
+			expectedBody:   "unknown host\n",
+			forwarded:      false,
+		},
 	}
 
-	status, body := get("abc1234.bmc.example.com")
-	if status != http.StatusOK || body != "abc1234.bmc.example.com /foo?a=1;b=2" {
-		t.Errorf("unexpected response for a known host: %d %q", status, body)
-	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			// 1. The backend returns the host and the URI of the request.
+			var forwarded atomic.Bool
+			tunnel, logBuf := startTunnel(t, func(w http.ResponseWriter, r *http.Request) {
+				forwarded.Store(true)
+				fmt.Fprintf(w, "%s %s", r.Host, r.URL.RequestURI()) //nolint:errcheck
+			})
 
-	status, _ = get("unknown.bmc.example.com")
-	if status != http.StatusNotFound {
-		t.Errorf("unexpected status for an unknown host: %d", status)
-	}
-	if n := backendRequests.Load(); n != 1 {
-		t.Errorf("the backend should receive only the request for the known host, got %d", n)
+			// 2. Send a request.
+			resp, err := tunnel.Client().Do(newTunnelRequest(t.Context(), t, tunnel, c.host, path))
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer resp.Body.Close() //nolint:errcheck
+			body, err := io.ReadAll(resp.Body)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if resp.StatusCode != c.expectedStatus || string(body) != c.expectedBody {
+				t.Errorf("expected %d %q, got %d %q", c.expectedStatus, c.expectedBody, resp.StatusCode, body)
+			}
+			if forwarded.Load() != c.forwarded {
+				t.Errorf("expected forwarded=%v, got %v", c.forwarded, forwarded.Load())
+			}
+
+			// 3. Check the access log.
+			expectAccessLogStatus(t, logBuf, c.expectedStatus)
+		})
 	}
 }
 
@@ -162,10 +183,9 @@ func TestTunnelUpgrade(t *testing.T) {
 	// "echo" is a protocol only for the test.
 	const upgradeToEchoHeaders = "Connection: Upgrade\r\nUpgrade: echo\r\n\r\n"
 
-	// The backend switches to the echo protocol.
+	// 1. The backend switches to the echo protocol, and sends back a line it receives.
 	// It is like a BMC switching to WebSocket for the virtual console.
-	// It takes over the connection by Hijack, and sends back a line it receives.
-	inner := startBackend(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	tunnel, logBuf := startTunnel(t, func(w http.ResponseWriter, r *http.Request) {
 		conn, brw, err := http.NewResponseController(w).Hijack()
 		if err != nil {
 			t.Error(err)
@@ -178,20 +198,17 @@ func TestTunnelUpgrade(t *testing.T) {
 		line, _ := brw.ReadString('\n')
 		_, _ = brw.WriteString(line)
 		_ = brw.Flush()
-	}))
-	logBuf := captureLog(t)
-	tunnel := startTunnel(t, inner)
+	})
 
-	// Switch to the echo protocol through the tunnel.
+	// 2. Send a raw request instead of using http.Client.
+	// After the upgrade, the same connection is used for the echo protocol, which is not HTTP.
 	conn, err := net.Dial("tcp", tunnel.Listener.Addr().String())
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer conn.Close() //nolint:errcheck
 	br := bufio.NewReader(conn)
-	// Send a raw request instead of using http.Client.
-	// After the upgrade, the same connection is used for the echo protocol, which is not HTTP.
-	if _, err := conn.Write([]byte("GET / HTTP/1.1\r\nHost: abc1234.bmc.example.com\r\n" + upgradeToEchoHeaders)); err != nil {
+	if _, err := conn.Write([]byte("GET / HTTP/1.1\r\nHost: " + knownHost + "\r\n" + upgradeToEchoHeaders)); err != nil {
 		t.Fatal(err)
 	}
 	resp, err := http.ReadResponse(br, nil)
@@ -201,7 +218,6 @@ func TestTunnelUpgrade(t *testing.T) {
 	if resp.StatusCode != http.StatusSwitchingProtocols {
 		t.Fatalf("expected 101, got %d", resp.StatusCode)
 	}
-
 	// Data is relayed in both directions.
 	if _, err := conn.Write([]byte("hello\n")); err != nil {
 		t.Fatal(err)
@@ -210,104 +226,85 @@ func TestTunnelUpgrade(t *testing.T) {
 		t.Errorf("unexpected echo: %q, %v", line, err)
 	}
 
-	// The access log is written after the upgraded connection is closed.
+	// 3. Check the access log.
+	// It is written after the upgraded connection is closed.
 	conn.Close() //nolint:errcheck
-	if status := waitAccessLogStatus(logBuf); status != http.StatusSwitchingProtocols {
-		t.Errorf("expected the access log with status 101, got %d\n%s", status, logBuf.Bytes())
-	}
+	expectAccessLogStatus(t, logBuf, http.StatusSwitchingProtocols)
 }
 
-// TestTunnelClientCanceled checks that a request canceled by the client is recorded with 499.
-// The proxy must not log it as an error.
-func TestTunnelClientCanceled(t *testing.T) {
-	received := make(chan struct{})
-	inner := startBackend(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		close(received)
-		<-r.Context().Done()
-	}))
-	logBuf := captureLog(t)
-	tunnel := startTunnel(t, inner)
-
-	// Cancel the request after the backend receives it.
-	ctx, cancel := context.WithCancel(t.Context())
-	go func() {
-		<-received
-		cancel()
-	}()
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, tunnel.URL, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	req.Host = "abc1234.bmc.example.com"
-	if _, err := tunnel.Client().Do(req); !errors.Is(err, context.Canceled) {
-		t.Fatalf("expected context.Canceled, got %v", err)
-	}
-
-	if status := waitAccessLogStatus(logBuf); status != statusClientClosedRequest {
-		t.Errorf("expected the access log with status %d, got %d\n%s", statusClientClosedRequest, status, logBuf.Bytes())
-	}
-	if bytes.Contains(logBuf.Bytes(), []byte(`"msg":"proxy error"`)) {
-		t.Errorf("a request canceled by the client should not be logged as a proxy error\n%s", logBuf.Bytes())
-	}
-}
-
-// TestTunnelAbortedResponse checks that the access log is written
-// even if the response body is aborted after the headers are sent.
-// ReverseProxy panics with http.ErrAbortHandler in that case.
-func TestTunnelAbortedResponse(t *testing.T) {
+// TestTunnelAborted checks the access log of requests aborted by the client or the backend.
+// Before the headers are sent, ReverseProxy calls the ErrorHandler.
+// After that, ReverseProxy panics with http.ErrAbortHandler.
+// A request canceled by the client must not be logged as a proxy error.
+func TestTunnelAborted(t *testing.T) {
 	cases := []struct {
-		name string
-		// cancel is true if the client cancels the request.
-		// Otherwise, the backend aborts the response.
-		cancel   bool
-		expected int
+		name           string
+		clientCancel   bool // false if the backend aborts
+		afterHeaders   bool
+		expectedStatus int
 	}{
-		{name: "ClientCanceled", cancel: true, expected: statusClientClosedRequest},
-		{name: "BackendAborted", cancel: false, expected: http.StatusBadGateway},
+		{name: "ClientCanceledBeforeHeaders", clientCancel: true, afterHeaders: false, expectedStatus: statusClientClosedRequest},
+		{name: "ClientCanceledAfterHeaders", clientCancel: true, afterHeaders: true, expectedStatus: statusClientClosedRequest},
+		{name: "BackendAbortedBeforeHeaders", clientCancel: false, afterHeaders: false, expectedStatus: http.StatusBadGateway},
+		{name: "BackendAbortedAfterHeaders", clientCancel: false, afterHeaders: true, expectedStatus: http.StatusBadGateway},
 	}
 
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			abort := make(chan struct{})
-			inner := startBackend(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				// Send the headers and a part of the body.
-				// Without Content-Length, ReverseProxy flushes them to the client immediately.
-				w.Write([]byte("partial"))            //nolint:errcheck
-				http.NewResponseController(w).Flush() //nolint:errcheck
+			// 1. The backend waits until the request is aborted.
+			// It sends the headers first if afterHeaders is true.
+			received := make(chan struct{})
+			backendAbort := make(chan struct{})
+			tunnel, logBuf := startTunnel(t, func(w http.ResponseWriter, r *http.Request) {
+				if c.afterHeaders {
+					// Without Content-Length, ReverseProxy flushes the headers to the client immediately.
+					w.Write([]byte("partial"))            //nolint:errcheck
+					http.NewResponseController(w).Flush() //nolint:errcheck
+				}
+				close(received)
 				select {
 				case <-r.Context().Done():
-				case <-abort:
+				case <-backendAbort:
 					panic(http.ErrAbortHandler)
 				}
-			}))
-			logBuf := captureLog(t)
-			tunnel := startTunnel(t, inner)
-
+			})
 			ctx, cancel := context.WithCancel(t.Context())
 			defer cancel()
-			req, err := http.NewRequestWithContext(ctx, http.MethodGet, tunnel.URL, nil)
-			if err != nil {
-				t.Fatal(err)
+			abort := func() {
+				if c.clientCancel {
+					cancel()
+				} else {
+					close(backendAbort)
+				}
 			}
-			req.Host = "abc1234.bmc.example.com"
-			resp, err := tunnel.Client().Do(req)
-			if err != nil {
-				t.Fatal(err)
-			}
-			defer resp.Body.Close() //nolint:errcheck
 
-			// Abort the response after the client receives the headers.
-			if c.cancel {
-				cancel()
+			// 2. Send a request, and abort it.
+			// The response is not checked. Only the access log matters.
+			req := newTunnelRequest(ctx, t, tunnel, knownHost, "/")
+			if c.afterHeaders {
+				// Abort after Do returns, i.e. after the client receives the headers.
+				resp, err := tunnel.Client().Do(req)
+				if err != nil {
+					t.Fatal(err)
+				}
+				abort()
+				io.ReadAll(resp.Body) //nolint:errcheck
+				resp.Body.Close()     //nolint:errcheck
 			} else {
-				close(abort)
-			}
-			if _, err := io.ReadAll(resp.Body); err == nil {
-				t.Error("reading the body should fail")
+				// Do blocks until the abort. So abort in another goroutine after the backend receives the request.
+				go func() {
+					<-received
+					abort()
+				}()
+				if resp, err := tunnel.Client().Do(req); err == nil {
+					resp.Body.Close() //nolint:errcheck
+				}
 			}
 
-			if status := waitAccessLogStatus(logBuf); status != c.expected {
-				t.Errorf("expected the access log with status %d, got %d\n%s", c.expected, status, logBuf.Bytes())
+			// 3. Check the access log.
+			expectAccessLogStatus(t, logBuf, c.expectedStatus)
+			if c.clientCancel && bytes.Contains(logBuf.Bytes(), []byte(`"msg":"proxy error"`)) {
+				t.Errorf("a request canceled by the client should not be logged as a proxy error\n%s", logBuf.Bytes())
 			}
 		})
 	}
@@ -315,23 +312,34 @@ func TestTunnelAbortedResponse(t *testing.T) {
 
 // Helpers for the tests of the tunnel.
 
-// startBackend starts a TLS server as a BMC, and returns its port.
-func startBackend(t *testing.T, handler http.Handler) uint16 {
-	t.Helper()
-	backend := httptest.NewTLSServer(handler)
-	t.Cleanup(backend.Close)
-	return uint16(backend.Listener.Addr().(*net.TCPAddr).Port)
-}
+// knownHost is a host in the resolve map of the tunnel started by startTunnel.
+const knownHost = "abc1234.bmc.example.com"
 
-// startTunnel starts a tunnel to the backend port.
-// Its resolve map points the serial ABC1234 to the local host.
-func startTunnel(t *testing.T, inner uint16) *httptest.Server {
+// startTunnel starts a TLS server as a BMC with the backend handler, and a tunnel to it.
+// The resolve map of the tunnel points the serial in knownHost to the BMC.
+// It also replaces the default slog logger during the test by captureLog, and returns the buffer of the logs.
+func startTunnel(t *testing.T, backend http.HandlerFunc) (*httptest.Server, *syncBuffer) {
 	t.Helper()
+	bmc := httptest.NewTLSServer(backend)
+	t.Cleanup(bmc.Close)
+	logBuf := captureLog(t)
+
 	p := &proxy{}
 	p.updateResolveMap(map[string]string{"ABC1234": "127.0.0.1"})
-	tunnel := httptest.NewServer(p.tunnelHandler(inner))
+	tunnel := httptest.NewServer(p.tunnelHandler(uint16(bmc.Listener.Addr().(*net.TCPAddr).Port)))
 	t.Cleanup(tunnel.Close)
-	return tunnel
+	return tunnel, logBuf
+}
+
+// newTunnelRequest creates a GET request to the tunnel with the host and the path.
+func newTunnelRequest(ctx context.Context, t *testing.T, tunnel *httptest.Server, host, path string) *http.Request {
+	t.Helper()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, tunnel.URL+path, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Host = host
+	return req
 }
 
 // captureLog makes slog write JSON logs to the returned buffer during the test.
@@ -344,10 +352,10 @@ func captureLog(t *testing.T) *syncBuffer {
 	return buf
 }
 
-// waitAccessLogStatus waits for an access log in the buffer, and returns its status code.
-// It returns 0 if not found.
+// expectAccessLogStatus waits for an access log in the buffer, and checks its status code.
 // The access log is written after the handler returns, e.g. after an upgraded connection is closed.
-func waitAccessLogStatus(buf *syncBuffer) int {
+func expectAccessLogStatus(t *testing.T, buf *syncBuffer, expected int) {
+	t.Helper()
 	for range 100 {
 		for line := range bytes.SplitSeq(buf.Bytes(), []byte("\n")) {
 			var entry struct {
@@ -355,12 +363,15 @@ func waitAccessLogStatus(buf *syncBuffer) int {
 				Status int    `json:"http_status_code"`
 			}
 			if json.Unmarshal(line, &entry) == nil && entry.Msg == "access" {
-				return entry.Status
+				if entry.Status != expected {
+					t.Errorf("expected the access log with status %d, got %d\n%s", expected, entry.Status, buf.Bytes())
+				}
+				return
 			}
 		}
 		time.Sleep(20 * time.Millisecond)
 	}
-	return 0
+	t.Errorf("no access log is written\n%s", buf.Bytes())
 }
 
 // syncBuffer is a bytes.Buffer safe for concurrent writes from the logger.
