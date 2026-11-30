@@ -31,7 +31,7 @@ func main() {
 
 	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stderr, nil)))
 
-	// Only http is supported. The image has no CA certificates to verify sabakan's HTTPS.
+	// Only http is supported. sabakan's HTTPS uses a private CA, which this command cannot trust.
 	sabakanURL, err := url.Parse(*flagSabakanURL)
 	if err != nil || sabakanURL.Scheme != "http" || sabakanURL.Host == "" {
 		slog.Error("invalid sabakan-url (expected http://host:port/)", "sabakan_url", *flagSabakanURL)
