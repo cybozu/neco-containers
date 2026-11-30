@@ -176,7 +176,7 @@ and looks it up in the file case-insensitively, because hostnames are case-insen
 
 | Option | Default | Description |
 | ------ | ------- | ----------- |
-| `-sabakan-url` | `http://localhost:10080/` | URL of sabakan's REST API. |
+| `-sabakan-url` | `http://localhost:10080/` | URL of sabakan's REST API. Only `http` is supported. |
 | `-output` | `/var/lib/resolve-map/resolve-map.json` | Path of the resolve map file to write. The directory must exist. |
 | `-interval` | `1m` | Interval to update the file. If `0`, it updates the file once and exits. |
 

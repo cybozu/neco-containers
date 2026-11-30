@@ -21,7 +21,7 @@ import (
 const retryInterval = 5 * time.Second
 
 var (
-	flagSabakanURL = flag.String("sabakan-url", "http://localhost:10080/", "URL of sabakan's REST API")
+	flagSabakanURL = flag.String("sabakan-url", "http://localhost:10080/", "URL of sabakan's REST API; only http is supported")
 	flagOutput     = flag.String("output", resolvemap.DefaultPath, "path of the resolve map file to write")
 	flagInterval   = flag.Duration("interval", time.Minute, "interval to update the resolve map file; if 0, update it once and exit")
 )
@@ -31,8 +31,9 @@ func main() {
 
 	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stderr, nil)))
 
+	// Only http is supported. The image has no CA certificates to verify sabakan's HTTPS.
 	sabakanURL, err := url.Parse(*flagSabakanURL)
-	if err != nil || (sabakanURL.Scheme != "http" && sabakanURL.Scheme != "https") || sabakanURL.Host == "" {
+	if err != nil || sabakanURL.Scheme != "http" || sabakanURL.Host == "" {
 		slog.Error("invalid sabakan-url (expected http://host:port/)", "sabakan_url", *flagSabakanURL)
 		os.Exit(1)
 	}
