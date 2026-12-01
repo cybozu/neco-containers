@@ -28,9 +28,13 @@ ENV GOBIN=${GOPATH}/bin
 ENV PATH=/usr/local/aquaproj-aqua/bin:${HOME}/.local/share/aquaproj-aqua/bin:${GOBIN}:/usr/local/go/bin:${PATH}
 ENV NECO_DIR=${GOPATH}/src/github.com/cybozu-go/neco
 ENV NECO_APPS_DIR=${GOPATH}/src/github.com/cybozu-private/neco-apps
+
+# Disable gh telemetry: https://cli.github.com/telemetry
 ENV GH_TELEMETRY=false
 ENV DO_NOT_TRACK=true
 
+# Avoid bird post-installation script error
+# See https://bird.network.cz/pipermail/bird-users/2019-December/014075.html
 COPY include-bird /etc/dpkg/dpkg.cfg.d/
 
 RUN curl -sSLf https://cli.github.com/packages/githubcli-archive-keyring.gpg -o /etc/apt/keyrings/githubcli-archive-keyring.gpg \
@@ -54,7 +58,6 @@ RUN curl -sSLf https://cli.github.com/packages/githubcli-archive-keyring.gpg -o 
             kmod \
             less \
             libgpgme45 \
-            libyaml-dev \
             lldpd \
             lsb-release \
             openssh-client \
@@ -70,6 +73,7 @@ RUN curl -sSLf https://cli.github.com/packages/githubcli-archive-keyring.gpg -o 
             unzip \
             wget \
             xauth \
+            zip \
     && rm -rf /var/lib/apt/lists/*
 
 RUN --mount=type=bind,from=go-download,source=/go.tar.gz,target=/tmp/go.tar.gz,ro \
@@ -83,6 +87,8 @@ RUN --mount=type=bind,from=placemat-download,source=/placemat2.deb,target=/tmp/p
     && chown -R actions:actions /opt/hostedtoolcache \
     && chown -R actions:actions ${HOME}
 
+# /home/actions is where a separate volume will be mounted,
+# so install aqua itself under /usr/local/aquaproj-aqua instead.
 RUN --mount=type=bind,from=aqua-installer-download,source=/aqua-installer,target=/tmp/aqua-installer,rw \
     chmod +x /tmp/aqua-installer \
     && AQUA_ROOT_DIR=/usr/local/aquaproj-aqua /tmp/aqua-installer -v ${AQUA_VERSION}
