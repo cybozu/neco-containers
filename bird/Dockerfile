@@ -1,10 +1,10 @@
 # BIRD container
 
 # Stage1: build from source
-FROM ghcr.io/cybozu/ubuntu-dev:26.04.20261021@sha256:e8cea4ac6112e219658cda415a875c72d5ae9ed8a6c7df4a070e7777a558bb80 AS build
-ENV BIRD_HASH=ee8900c98de7b4da0f2b5480eb66adc3aca6961baeba4ac949481ccac3ed365f
+FROM ghcr.io/cybozu/ubuntu-dev:26.04.20261127@sha256:55b0d410c97c18f98d7ec664543069c3b21ca8dd0aee73000269f021dcb3cc57 AS build
+ENV BIRD_HASH=7f56164eead51c2d16aea85cef784376e13fb58afd167587027e91e401b38209
 
-ARG BIRD_VERSION=3.4.0
+ARG BIRD_VERSION=3.4.1
 WORKDIR /work
 
 RUN apt-get update \
@@ -34,7 +34,7 @@ COPY bird-copyright /usr/local/bird/copyright
 
 
 # Stage2: setup runtime container
-FROM ghcr.io/cybozu/ubuntu:26.04.20261021@sha256:4d40515de878b3276fa0b0fd6ee4818f7dc729d579d3a211dae0763bfad4ff02
+FROM ghcr.io/cybozu/ubuntu:26.04.20261127@sha256:2077f34fd5e84785193eb489c5ff304d66e8a69eca2680a610fc840321eda1ff
 LABEL org.opencontainers.image.source="https://github.com/cybozu/neco-containers"
 
 RUN apt-get update \
