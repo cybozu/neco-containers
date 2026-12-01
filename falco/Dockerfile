@@ -45,7 +45,7 @@ RUN cmake -B build -S . \
     -DFALCO_ETC_DIR=/etc/falco \
     -DMODERN_BPF_SKEL_DIR=/work/skeleton-build/skel_dir \
     -DBUILD_DRIVER=Off \
-    -DUSE_JEMALLOC=Off \
+    -DUSE_JEMALLOC=On \
     -DUSE_MIMALLOC=Off \
     -DFALCO_VERSION=${FALCO_VERSION} \
     && cmake --build build --target falco -j"$(nproc)"
