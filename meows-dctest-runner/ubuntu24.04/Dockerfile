@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
-ARG MEOWS_RUNNER_TAG=2.338.2-ubuntu24.04-meows0.30.0
-ARG MEOWS_RUNNER_CHECKSUM=sha256:b79eb0984707d2eabb55a1e7474e94352f7c81f4361ad3cc1eea7b820a3eba36
+ARG MEOWS_RUNNER_TAG=2.338.2-ubuntu24.04-meows0.31.1
+ARG MEOWS_RUNNER_CHECKSUM=sha256:0b7a3a307a24be89dc8cff6f1de0769bc2580c14c9bcc77ef18d4bc4c86d790f
 
 FROM scratch AS go-download
 ADD --checksum=sha256:ccfe7ae822d2c2f41f4fe7c956199967a4dac22d0ee0d2b2bfdb440aab3b20c5 \
@@ -66,6 +66,7 @@ RUN curl -sSLf https://cli.github.com/packages/githubcli-archive-keyring.gpg -o 
             openssh-client \
             ovmf \
             picocom \
+            python3-venv \
             qemu-system-x86 \
             qemu-utils \
             socat \

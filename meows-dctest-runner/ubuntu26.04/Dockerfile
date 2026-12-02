@@ -45,23 +45,28 @@ RUN curl -sSLf https://cli.github.com/packages/githubcli-archive-keyring.gpg -o 
             bash-completion \
             bird2 \
             build-essential \
+            cloud-image-utils \
             cloud-utils \
             dbus \
             dnsmasq \
             fakeroot \
             freeipmi-tools \
+            gdisk \
             gh \
             git \
             iproute2 \
             iptables \
             jq \
             kmod \
+            kpartx \
             less \
             libgpgme45 \
             lldpd \
             lsb-release \
             openssh-client \
+            ovmf \
             picocom \
+            python3-venv \
             qemu-system-x86 \
             qemu-utils \
             socat \
@@ -73,6 +78,7 @@ RUN curl -sSLf https://cli.github.com/packages/githubcli-archive-keyring.gpg -o 
             unzip \
             wget \
             xauth \
+            xorriso \
             zip \
     && rm -rf /var/lib/apt/lists/*
 
