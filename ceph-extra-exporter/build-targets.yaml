@@ -3,4 +3,4 @@
   disk-cleanup: true
   scan:
     enabled: true
-    team: neco
+    team: csa
