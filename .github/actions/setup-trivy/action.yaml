@@ -2,14 +2,14 @@ name: Setup Trivy
 description: Setup Trivy for scanning container images
 inputs:
   trivy-version:
-    default: "0.70.0"
+    default: "0.76.2"
 runs:
   using: composite
   steps:
     - name: Install s2d, snappy compatible unarchiver
       env:
-        S2_VERSION: "v1.19.0"
-        S2_CHECKSUM: "60ea3520edd8be159f03624cbfa2ecf3d4c8f01c5597175102ef783560174444"
+        S2_VERSION: "v1.20.4"
+        S2_CHECKSUM: "b6cc5fdd7a3e7dbab81e6ceb8e3cf6563f754251de1782b819024b18c684870e"
       shell: bash
       run: |
         set -x
