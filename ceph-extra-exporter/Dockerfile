@@ -1,4 +1,4 @@
-FROM ghcr.io/cybozu/golang:1.25-noble AS builder
+FROM ghcr.io/cybozu/golang:1.26-noble AS builder
 
 WORKDIR /work
 
