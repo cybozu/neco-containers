@@ -40,11 +40,6 @@ func TestBMCConfigMapDataSkipsMachinesWithoutNodeIPv4(t *testing.T) {
 	noNodeIPv4.Spec.Serial = "ABC123"
 	machines := []Machine{noNodeIPv4}
 
-	addresses := bmcReverseProxyConfigMapData(machines)
-	if len(addresses) != 0 {
-		t.Errorf("expected no addresses for a machine without a node IPv4, got %#v", addresses)
-	}
-
 	data, err := bmcLogCollectorConfigMapData(machines)
 	if err != nil {
 		t.Fatal(err)

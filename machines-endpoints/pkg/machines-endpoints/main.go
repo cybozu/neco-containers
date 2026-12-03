@@ -22,7 +22,6 @@ var (
 	flgMaxEndpointsPerSlice = pflag.Int("max-endpoints-per-slice", defaultMaxEndpointsPerSlice, "maximum number of endpoints per EndpointSlice")
 
 	// flags for BMC-related ConfigMaps
-	flgBMCReverseProxyConfigMap = pflag.Bool("bmc-reverse-proxy-configmap", false, "generate ConfigMap for BMC reverse proxy")
 	flgBMCLogCollectorConfigMap = pflag.Bool("bmc-log-collector-configmap", false, "generate ConfigMap for BMC log collector")
 
 	// flag for dry-run
@@ -80,13 +79,6 @@ func subMain(ctx context.Context) error {
 	if len(bootServersPorts) > 0 {
 		ips := bootServerIPs(machines)
 		if err := k8sCli.updateTargetEndpoints(ctx, targetBootServersName, ips, *flgMaxEndpointsPerSlice, bootServersPorts); err != nil {
-			return err
-		}
-	}
-
-	if *flgBMCReverseProxyConfigMap {
-		data := bmcReverseProxyConfigMapData(machines)
-		if err := k8sCli.applyConfigMap(ctx, bmcReverseProxyConfigMapName, data); err != nil {
 			return err
 		}
 	}
