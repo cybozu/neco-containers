@@ -243,9 +243,9 @@ The counters are reset when the exporter restarts.
 Changes without notifications, e.g. next hops marked dead, are not logged.
 
 `default route is missing` and `default route is restored` are logged when `route_default_present` changes.
-The change happened after `not_before`:
+The change happened after `not_before`, or a few milliseconds before it for `detected_by="notification"`:
 
-- `detected_by="notification"`: `not_before` is when the first notification of a default route since the previous dump was received.
+- `detected_by="notification"`: `not_before` is when the first notification of a default route since the previous dump was handled.
 - `detected_by="dump"`: `not_before` is the start of the previous dump, normally within 30 seconds.
 
 At the start, `default route is missing` is logged without `not_before` if the node has no default route.

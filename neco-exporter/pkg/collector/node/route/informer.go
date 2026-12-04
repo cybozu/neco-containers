@@ -195,8 +195,9 @@ func (i *routeInformer) dumpRoutesIntoCache(ctx context.Context, notifiedAt time
 	}
 
 	// The change happened after notBefore: the first notification, or the previous dump if the change was not notified.
+	// The first dump has no notBefore, as the route may have been missing before the start.
 	detectedBy, notBefore := "notification", notifiedAt
-	if notifiedAt.IsZero() {
+	if notifiedAt.IsZero() || prev.IsZero() {
 		detectedBy, notBefore = "dump", prev
 	}
 	attrs := []slog.Attr{slog.String("detected_by", detectedBy)}
