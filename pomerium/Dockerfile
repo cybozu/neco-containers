@@ -1,24 +1,23 @@
 # syntax=docker/dockerfile:1
 
 # Follow upstream's major/minor version, but refer latest patch version.
-# https://github.com/pomerium/pomerium/blob/5cd94927fee53f35a2bbd77797cc9524094bff78/.tool-versions
-# Exception: Use 24.22.1 for the root certificate store update (eMudhra), which is not available in 24.21.x.
-ARG NODE_VERSION=24.22.1
+# https://github.com/pomerium/pomerium/blob/85e8e7b85806924d41343fd5703ac9c491f95965/.tool-versions
+ARG NODE_VERSION=24.22.3
 
 FROM scratch AS source
-ARG POMERIUM_VERSION=0.33.6
-ARG POMERIUM_CHECKSUM=7e35be21f17751e878c4d7ed8428bb6e876d70d6573d5ec586a368919d359343
+ARG POMERIUM_VERSION=0.34.2
+ARG POMERIUM_CHECKSUM=2caaad01731db0cc2469306ced1467dd7fd5b75c7bac77cebc1623d4bf27c80b
 ADD --checksum=sha256:${POMERIUM_CHECKSUM} \
     https://github.com/pomerium/pomerium/archive/v${POMERIUM_VERSION}.tar.gz /pomerium.tar.gz
 
 FROM scratch AS node-amd64
 ARG NODE_VERSION
-ADD --checksum=sha256:eb6728e77c576a35162c122c45ccadf224d89ff00abc8dae46cc2897c6002d7c \
+ADD --checksum=sha256:061ec3e3062115705b56b51fa9cc330ab50d34b6969387d4e4b1a50c6809acc2 \
     https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-x64.tar.gz /node.tar.gz
 
 FROM scratch AS node-arm64
 ARG NODE_VERSION
-ADD --checksum=sha256:33c37be234ba8bee041961047b19160f4d7d0f164e8e246f78bdd10feff148b3 \
+ADD --checksum=sha256:261af2af250dfd7e9f25cf151d1b2713a0adf8f10a9ad116c4947f68627affe8 \
     https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-arm64.tar.gz /node.tar.gz
 
 # Select the right download stage based on the target architecture
@@ -36,7 +35,7 @@ RUN --mount=type=tmpfs,target=/var/cache/apt \
     && dpkg-query -s ca-certificates | grep -v '^Status:' > /out/var/lib/dpkg/status.d/ca-certificates \
     && cp /var/lib/dpkg/info/ca-certificates.md5sums /out/var/lib/dpkg/status.d/
 
-FROM ghcr.io/cybozu/golang:1.26.10.2_noble@sha256:8d900a9ee78c02dbe4e2d2e23800c4d21714dfaf8c679935afa668ca0993a0e4 AS build
+FROM ghcr.io/cybozu/golang:1.27.4.2_noble@sha256:d67fe74db8e836f3da613a05a680a473a09ff035a977e4afd5280508310a8d72 AS build
 ENV GOPROXY=https://golang.flatt.tech
 # Fetch npm packages via Takumi Guard. The environment variable takes precedence over
 # any .npmrc (including one passed as the npmrc secret), so the registry is always the proxy.
@@ -52,7 +51,7 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 COPY --from=source /pomerium.tar.gz /tmp/pomerium.tar.gz
 RUN tar zxf /tmp/pomerium.tar.gz --strip-components 1 && rm /tmp/pomerium.tar.gz
 
-# Env var so that the npm ci inside `make build-ui` skips scripts too (esbuild's postinstall is only an optional optimization).
+# Env var so that the npm ci inside `make build-ui` skips scripts too.
 ENV NPM_CONFIG_IGNORE_SCRIPTS=true
 RUN --mount=type=secret,id=npmrc,target=/root/.npmrc \
     cd ui; npm ci
@@ -65,8 +64,8 @@ RUN --mount=type=secret,id=netrc,target=/root/.netrc \
 RUN make build-go NAME=pomerium
 RUN touch /config.yaml
 
-# ref: https://github.com/pomerium/pomerium/blob/5cd94927fee53f35a2bbd77797cc9524094bff78/.github/Dockerfile-release
-FROM gcr.io/distroless/base-nossl-debian12:latest@sha256:e35893f8ca1cabfbd60394af94899c20930c4615355adf97c5da660a51b61bca
+# ref: https://github.com/pomerium/pomerium/blob/85e8e7b85806924d41343fd5703ac9c491f95965/.github/Dockerfile-release
+FROM gcr.io/distroless/base-nossl-debian13:latest@sha256:ca1c7e6a875e59345ae6ff182a1e0930f0ca1ffef23a9b830f8823ab348ad5dd
 LABEL org.opencontainers.image.source="https://github.com/cybozu/neco-containers"
 
 # Note: `ENV AUTOCERT_DIR=/data/autocert` from upstream is omitted because Neco manages
