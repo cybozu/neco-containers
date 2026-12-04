@@ -67,7 +67,9 @@ RUN cd alloy && patch -p1 < ../periodic-idle-close.patch
 
 # we do not add `builtinassets` tag because we do not require alloy ui.
 ENV GO_TAGS="netgo promtail_journal_enabled"
-RUN make -C /work/alloy USE_CONTAINER=0 SKIP_UI_BUILD=1 alloy
+ENV GOPROXY=https://golang.flatt.tech
+RUN --mount=type=secret,id=netrc,target=/root/.netrc \
+    make -C /work/alloy USE_CONTAINER=0 SKIP_UI_BUILD=1 alloy
 
 FROM ghcr.io/cybozu/ubuntu:24.04
 LABEL org.opencontainers.image.source="https://github.com/cybozu/neco-containers"

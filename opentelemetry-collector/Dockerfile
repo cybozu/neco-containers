@@ -13,7 +13,9 @@ RUN patch -p1 < ../loadbalancingexporter-larger-hash-ring.patch
 
 WORKDIR /work
 COPY manifest.yaml manifest.yaml.in
-RUN cat manifest.yaml.in | \
+ENV GOPROXY=https://golang.flatt.tech
+RUN --mount=type=secret,id=netrc,target=/root/.netrc \
+    cat manifest.yaml.in | \
         sed -e s/\${OTELCOL_VERSION}/${OTELCOL_VERSION}/g | \
         sed -e s/\${OTELCOL_CONTRIB_VERSION}/${OTELCOL_CONTRIB_VERSION}/g > manifest.yaml && \
     go install go.opentelemetry.io/collector/cmd/builder@v${OTELCOL_VERSION} && \

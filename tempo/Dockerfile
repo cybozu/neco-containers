@@ -11,7 +11,9 @@ RUN git clone --depth=1 -b v${TEMPO_VERSION} https://github.com/${TEMPO_SRCREPO}
 COPY *.patch /work
 RUN cd tempo && patch -p1 < ../ingester-cut-to-wal-metrics.patch
 RUN cd tempo && patch -p1 < ../sasl-mechanisms.patch
-RUN cd tempo && make tempo tempo-cli tempo-vulture
+ENV GOPROXY=https://golang.flatt.tech
+RUN --mount=type=secret,id=netrc,target=/root/.netrc \
+    cd tempo && make tempo tempo-cli tempo-vulture
 
 # Stage2: setup runtime containers
 FROM ghcr.io/cybozu/ubuntu:24.04 AS tempo

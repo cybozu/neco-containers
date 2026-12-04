@@ -14,7 +14,9 @@ WORKDIR /go/src/github.com/VictoriaMetrics/operator
 RUN curl -fsSL -o victoriametrics-operator.tar.gz "https://github.com/${VICTORIAMETRICS_OPERATOR_SRCREPO}/archive/v${VICTORIAMETRICS_OPERATOR_VERSION}.tar.gz" \
     && tar -x -z --strip-components 1 -f victoriametrics-operator.tar.gz \
     && rm -f victoriametrics-operator.tar.gz
-RUN go mod download
+ENV GOPROXY=https://golang.flatt.tech
+RUN --mount=type=secret,id=netrc,target=/root/.netrc \
+    go mod download
 RUN CGO_ENABLED=0 go build -a -o app ./cmd
 RUN CGO_ENABLED=0 go build -a -o config-reloader ./cmd/config-reloader
 

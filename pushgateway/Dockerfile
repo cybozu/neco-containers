@@ -9,8 +9,10 @@ ARG PUSHGATEWAY_VERSION=1.11.4
 ENV USER=root
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
+ENV GOPROXY=https://golang.flatt.tech
 WORKDIR /work/pushgateway
-RUN curl -fsSL -o pushgateway.tar.gz "https://github.com/prometheus/pushgateway/archive/v${PUSHGATEWAY_VERSION}.tar.gz" \
+RUN --mount=type=secret,id=netrc,target=/root/.netrc \
+    curl -fsSL -o pushgateway.tar.gz "https://github.com/prometheus/pushgateway/archive/v${PUSHGATEWAY_VERSION}.tar.gz" \
     && tar -x -z --strip-components 1 -f pushgateway.tar.gz \
     && rm -f pushgateway.tar.gz \
     && make build
