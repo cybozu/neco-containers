@@ -18,9 +18,11 @@ import (
 const (
 	nodeNameEnv = "NODE_NAME"
 
-	// firstDumpTimeout bounds the wait for the first dump in Setup.
+	// maxDumpAge is the maximum age of the last successful dump.
+	// Setup fails if the first dump does not succeed within it, and Collect fails if the last one is older,
+	// so that collector_health tells when the routes are stale.
 	// It gives the informer time to recover from transient failures, as it retries a failed dump every second.
-	firstDumpTimeout = 2 * resyncInterval
+	maxDumpAge = 2 * resyncInterval
 )
 
 // routeCollector reports the state of the route informer.
@@ -64,8 +66,8 @@ func (c *routeCollector) Setup(ctx context.Context) error {
 	select {
 	case <-c.informer.waitForFirstDump():
 		return nil
-	case <-time.After(firstDumpTimeout):
-		return fmt.Errorf("routes were not listed within %v", firstDumpTimeout)
+	case <-time.After(maxDumpAge):
+		return fmt.Errorf("routes were not listed within %v", maxDumpAge)
 	case <-ctx.Done():
 		// The exporter is stopping. It is not a failure of the collector.
 		return nil
@@ -73,9 +75,12 @@ func (c *routeCollector) Setup(ctx context.Context) error {
 }
 
 func (c *routeCollector) Collect(_ context.Context) ([]*exporter.Metric, error) {
-	s, ok := c.informer.snapshot()
-	if !ok {
+	s := c.informer.snapshot()
+	if s.dumpedAt.IsZero() {
 		return nil, errors.New("routes have not been listed yet")
+	}
+	if age := time.Since(s.dumpedAt); age > maxDumpAge {
+		return nil, fmt.Errorf("routes have not been listed for %v", age.Truncate(time.Second))
 	}
 
 	present := 0.0

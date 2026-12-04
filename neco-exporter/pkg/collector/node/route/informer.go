@@ -34,6 +34,8 @@ type changeLabels struct {
 
 // routeSnapshot is the state of the informer at a time.
 type routeSnapshot struct {
+	// dumpedAt is the start time of the last successful dump, or zero before the first dump.
+	dumpedAt time.Time
 	// usableNexthopsOfDefaultRoutes maps the priorities of the default routes to the numbers of their usable next hops.
 	defaultNexthops map[int]int
 	// changes counts the notifications.
@@ -74,17 +76,17 @@ func (i *routeInformer) waitForFirstDump() <-chan struct{} {
 	return i.firstDumpDone
 }
 
-// snapshot returns the current state. It returns false before the first dump.
-func (i *routeInformer) snapshot() (routeSnapshot, bool) {
-	if i.cache.lastDumpedAt().IsZero() {
-		return routeSnapshot{}, false
+// snapshot returns the current state.
+func (i *routeInformer) snapshot() routeSnapshot {
+	s := routeSnapshot{
+		dumpedAt:        i.cache.lastDumpedAt(),
+		defaultNexthops: i.cache.usableNexthopsOfDefaultRoutes(),
 	}
-	s := routeSnapshot{defaultNexthops: i.cache.usableNexthopsOfDefaultRoutes()}
 
 	i.mu.Lock()
 	defer i.mu.Unlock()
 	s.changes = maps.Clone(i.changes)
-	return s, true
+	return s
 }
 
 // keepSubscribingRouteUpdates keeps the subscription until ctx is cancelled.

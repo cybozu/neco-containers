@@ -226,6 +226,7 @@ It keeps a copy of the table, taken by dumps.
 It dumps the table when route notifications arrive, at most once a second,
 and every 30 seconds, because Linux does not notify some removals, e.g. routes removed when their device goes down.
 The exporter fails at the start if the table cannot be read within 60 seconds.
+After that, if no dump succeeds for 60 seconds, e.g. every dump is interrupted by changes, the collector reports no metrics and `collector_health` becomes `0`.
 
 Run it alone in a dedicated DaemonSet (`--collectors=route`).
 A node losing its default route may also lose the route to the scraper.
