@@ -45,13 +45,12 @@ spec:
         spec:
           containers:
             - name: machines-endpoints
-              image: ghcr.io/cybozu/machines-endpoints:2.2.0
+              image: ghcr.io/cybozu/machines-endpoints:3.0.0
               imagePullPolicy: IfNotPresent
               args:
                 - --sabakan-address=<SABAKAN_ADDRESS>:10080  # replace with the sabakan address and its GraphQL port
                 - --all-servers-port=9100:node-exporter
                 - --boot-servers-port=2381:etcd-metrics
-                - --bmc-reverse-proxy-configmap
                 - --bmc-log-collector-configmap
           restartPolicy: OnFailure
           serviceAccountName: machines-endpoints
