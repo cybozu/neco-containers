@@ -18,7 +18,9 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 RUN git clone --depth 1 --single-branch -b v${VERSION} https://github.com/grafana/grafana-operator.git .
 RUN git submodule update --init --recursive --recommend-shallow --depth 1
 RUN patch -p1 < ../grafana-status-fix.patch
-RUN CGO_ENABLED=0 GO111MODULE=on go build -o /usr/local/bin/grafana-operator main.go
+ENV GOPROXY=https://golang.flatt.tech
+RUN --mount=type=secret,id=netrc,target=/root/.netrc \
+    CGO_ENABLED=0 GO111MODULE=on go build -o /usr/local/bin/grafana-operator main.go
 
 # Stage2: setup runtime container
 # refer to : https://github.com/grafana-operator/grafana-operator/blob/master/build/Dockerfile

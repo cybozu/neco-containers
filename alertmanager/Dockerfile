@@ -20,7 +20,11 @@ RUN curl -fsSL https://deb.nodesource.com/setup_24.x | bash - \
 RUN curl -fsSL -o alertmanager.tar.gz "https://github.com/prometheus/alertmanager/archive/v${ALERTMANAGER_VERSION}.tar.gz" \
     && tar -x -z --strip-components 1 -f alertmanager.tar.gz \
     && rm -f alertmanager.tar.gz
-RUN make "PREFIX=$GOPATH/bin/alertmanager" build
+ENV GOPROXY=https://golang.flatt.tech
+ENV NPM_CONFIG_REGISTRY=https://npm.flatt.tech/
+RUN --mount=type=secret,id=netrc,target=/root/.netrc \
+    --mount=type=secret,id=npmrc,target=/root/.npmrc \
+    make "PREFIX=$GOPATH/bin/alertmanager" build
 
 # Stage2: setup runtime container
 FROM ghcr.io/cybozu/ubuntu:24.04

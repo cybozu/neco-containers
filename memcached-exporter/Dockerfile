@@ -10,7 +10,9 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 RUN git clone --depth=1 -b v${MEMCACHED_EXPORTER_VERSION} https://github.com/prometheus/memcached_exporter /work/memcached_exporter
 
 WORKDIR /work/memcached_exporter
-RUN make build
+ENV GOPROXY=https://golang.flatt.tech
+RUN --mount=type=secret,id=netrc,target=/root/.netrc \
+    make build
 
 # Stage2: setup runtime container
 FROM scratch
