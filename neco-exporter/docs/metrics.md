@@ -247,6 +247,7 @@ Changes without notifications, e.g. next hops marked dead, are not logged.
 The change happened after `not_before`, or a few milliseconds before it for `detected_by="notification"`:
 
 - `detected_by="notification"`: `not_before` is when the first notification of a default route since the previous dump was handled.
+  If a default route was removed without a notification, e.g. by a link down, the change may have happened before it, after the previous dump.
 - `detected_by="dump"`: `not_before` is the start of the previous dump, normally within 30 seconds.
 
 At the start, `default route is missing` is logged without `not_before` if the node has no default route.
