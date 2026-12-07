@@ -12,7 +12,9 @@ ARG VICTORIAMETRICS_SINGLE_VERSION
 
 COPY download_and_build.sh /
 WORKDIR /go/src/github.com/VictoriaMetrics/VictoriaMetrics
-RUN VICTORIAMETRICS_VERSION=${VICTORIAMETRICS_SINGLE_VERSION} /download_and_build.sh victoria-metrics vmagent vmalert vmbackup vmrestore vmctl
+ENV GOPROXY=https://golang.flatt.tech
+RUN --mount=type=secret,id=netrc,target=/root/.netrc \
+    VICTORIAMETRICS_VERSION=${VICTORIAMETRICS_SINGLE_VERSION} /download_and_build.sh victoria-metrics vmagent vmalert vmbackup vmrestore vmctl
 
 #
 FROM ghcr.io/cybozu/golang:1.27-noble AS build-cluster
@@ -22,7 +24,9 @@ ARG VICTORIAMETRICS_CLUSTER_VERSION
 
 COPY download_and_build.sh /
 WORKDIR /go/src/github.com/VictoriaMetrics/VictoriaMetrics
-RUN VICTORIAMETRICS_VERSION=${VICTORIAMETRICS_CLUSTER_VERSION} /download_and_build.sh vminsert vmselect vmstorage
+ENV GOPROXY=https://golang.flatt.tech
+RUN --mount=type=secret,id=netrc,target=/root/.netrc \
+    VICTORIAMETRICS_VERSION=${VICTORIAMETRICS_CLUSTER_VERSION} /download_and_build.sh vminsert vmselect vmstorage
 
 
 # Stage2: setup runtime containers

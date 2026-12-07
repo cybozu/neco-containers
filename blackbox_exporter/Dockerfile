@@ -9,7 +9,9 @@ WORKDIR /blackbox_exporter
 RUN curl -fsSL https://github.com/prometheus/blackbox_exporter/archive/v${BLACKBOX_EXPORTER_VERSION}.tar.gz | \
     tar -xzf - --strip-components 1
 
-RUN make build
+ENV GOPROXY=https://golang.flatt.tech
+RUN --mount=type=secret,id=netrc,target=/root/.netrc \
+    make build
 
 # Stage2: setup runtime container
 FROM ghcr.io/cybozu/ubuntu:24.04

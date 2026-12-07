@@ -20,19 +20,29 @@ COPY catalog-plugins-defaults /work/grafana/scripts/catalog-plugins-defaults
 RUN mkdir -p data/plugins-bundled
 RUN scripts/download-catalog-plugins.sh --os $(go env GOOS) --arch $(go env GOARCH)
 
+ENV NPM_CONFIG_REGISTRY=https://npm.flatt.tech/
 # Install Node.js 24.x & yarn
 # https://nodesource.com/products/distributions
-RUN curl -fsSL https://deb.nodesource.com/setup_24.x | bash - \
+RUN --mount=type=secret,id=npmrc,target=/root/.npmrc \
+    curl -fsSL https://deb.nodesource.com/setup_24.x | bash - \
     && apt-get install -y --no-install-recommends nodejs \
     && rm -rf /var/lib/apt/lists/* \
     && npm install --global yarn@1.22.22
     # `node` container image, which is used to build this product in the upsteram, includes yarn 1.22.22 at this time.
 
-RUN yarn install --immutable
+ENV YARN_NPM_REGISTRY_SERVER="https://npm.flatt.tech/"
+RUN --mount=type=secret,id=npmrc,target=/run/secrets/npmrc \
+    if [ -f /run/secrets/npmrc ]; then \
+      TOKEN=$(sed -n 's|^.*:_authToken=||p' /run/secrets/npmrc | tr -d "\"'" | head -n 1) && \
+      export YARN_NPM_REGISTRIES="{\"https://npm.flatt.tech/\":{\"npmAlwaysAuth\":true,\"npmAuthToken\":\"${TOKEN}\"}}"; \
+    fi && \
+    yarn install --immutable
 ENV NODE_ENV=production
 RUN yarn build
 
-RUN go mod download
+ENV GOPROXY=https://golang.flatt.tech
+RUN --mount=type=secret,id=netrc,target=/root/.netrc \
+    go mod download
 RUN make build-go
 
 # Stage2: setup runtime container

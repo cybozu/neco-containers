@@ -3,7 +3,9 @@
 FROM ghcr.io/cybozu/golang:1.26-noble AS builder
 
 COPY src/pyroscope ./pyroscope
-RUN make -C pyroscope EMBEDASSETS="" go/bin
+ENV GOPROXY=https://golang.flatt.tech
+RUN --mount=type=secret,id=netrc,target=/root/.netrc \
+    make -C pyroscope EMBEDASSETS="" go/bin
 
 # ==================== pyroscope image ====================
 FROM ghcr.io/cybozu/ubuntu:24.04
