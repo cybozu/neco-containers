@@ -24,7 +24,7 @@ RUN patch -p1 < /work/kubelet-fetch-active-container.diff
 RUN make all WHAT="cmd/kube-apiserver cmd/kube-controller-manager cmd/kube-proxy cmd/kube-scheduler cmd/kubelet" GOLDFLAGS="-w -s"
 
 # Stage2: setup runtime container
-FROM ghcr.io/cybozu/ubuntu:26.04.20261209@sha256:4cedaf3d66dcc86d2ec9a0ec8147a5676129c59f75b4eb81ce732cd4a53290d0
+FROM ghcr.io/cybozu/ubuntu:24.04.20261209@sha256:f682e5704d7fb6f054d5162ee8915578513aae6b010fdf16fe180ec9ac30a230
 LABEL org.opencontainers.image.source="https://github.com/cybozu/neco-containers"
 
 RUN apt-get update \
