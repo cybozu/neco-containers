@@ -1,10 +1,10 @@
 # kubernetes container
 
 # Stage1: build from source
-FROM ghcr.io/cybozu/golang:1.26-noble AS build
+FROM ghcr.io/cybozu/golang:1.26.12.1_resolute@sha256:037d4632844bb1b417182bd098d2de982da3fabef88dc1e6f814850c5ad889ff AS build
 
-# https://github.com/kubernetes/kubernetes/releases/tag/v1.35.9
-ARG K8S_COMMIT=329000efd0b26bd78155e51e4df449130f0fca00
+# https://github.com/kubernetes/kubernetes/releases/tag/v1.35.12
+ARG K8S_COMMIT=5648fbb1c7169bc349a9a355d8d8421a8c5f5d6c
 
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 RUN apt-get update \
@@ -24,7 +24,7 @@ RUN patch -p1 < /work/kubelet-fetch-active-container.diff
 RUN make all WHAT="cmd/kube-apiserver cmd/kube-controller-manager cmd/kube-proxy cmd/kube-scheduler cmd/kubelet" GOLDFLAGS="-w -s"
 
 # Stage2: setup runtime container
-FROM ghcr.io/cybozu/ubuntu:24.04.20261105@sha256:d17e041d23ea4238026cc4fa1418681fd81ea0060b8b7e3ca063627d72912a2b
+FROM ghcr.io/cybozu/ubuntu:26.04.20261209@sha256:4cedaf3d66dcc86d2ec9a0ec8147a5676129c59f75b4eb81ce732cd4a53290d0
 LABEL org.opencontainers.image.source="https://github.com/cybozu/neco-containers"
 
 RUN apt-get update \
