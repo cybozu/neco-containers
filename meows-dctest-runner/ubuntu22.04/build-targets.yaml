@@ -1,5 +1,5 @@
 - container-image: "meows-dctest-runner"
   scan:
     enabled: true
-    team: pdx
+    team: neco
     identifier: "ghcr.io/cybozu/meows-dctest-runner:ubuntu22.04"

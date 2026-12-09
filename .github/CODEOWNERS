@@ -34,6 +34,7 @@
 /kube-state-metrics/              @cybozu/neco-infrastructure
 /kube-storage-version-migrator/   @cybozu/neco-infrastructure
 /machines-endpoints/              @cybozu/neco-infrastructure
+/meows-dctest-runner/             @cybozu/neco-infrastructure
 /pause/                           @cybozu/neco-infrastructure
 /prometheus-adapter/              @cybozu/neco-infrastructure
 /registry/                        @cybozu/neco-infrastructure
@@ -75,7 +76,6 @@
 /argo-rollouts/                   @cybozu/pdx
 /bucket-provisioner-light/        @cybozu/pdx
 /golang-all/                      @cybozu/pdx
-/meows-dctest-runner/             @cybozu/pdx
 /meows-neco-runner/               @cybozu/pdx
 /pomerium/                        @cybozu/pdx
 /pomerium-ingress-controller/     @cybozu/pdx
