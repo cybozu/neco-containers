@@ -2,7 +2,7 @@
 
 # Follow upstream's major/minor version, but refer latest patch version.
 # https://github.com/pomerium/pomerium/blob/85e8e7b85806924d41343fd5703ac9c491f95965/.tool-versions
-ARG NODE_VERSION=24.22.3
+ARG NODE_VERSION=24.24.0
 
 FROM scratch AS source
 ARG POMERIUM_VERSION=0.34.2
@@ -12,12 +12,12 @@ ADD --checksum=sha256:${POMERIUM_CHECKSUM} \
 
 FROM scratch AS node-amd64
 ARG NODE_VERSION
-ADD --checksum=sha256:061ec3e3062115705b56b51fa9cc330ab50d34b6969387d4e4b1a50c6809acc2 \
+ADD --checksum=sha256:dde10a3a9dc4b3a942ecd0aef322dd9ed3ad869eebe7988cfba8101efd6ea937 \
     https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-x64.tar.gz /node.tar.gz
 
 FROM scratch AS node-arm64
 ARG NODE_VERSION
-ADD --checksum=sha256:261af2af250dfd7e9f25cf151d1b2713a0adf8f10a9ad116c4947f68627affe8 \
+ADD --checksum=sha256:b6f6681e3560e4d61ffbcd6686e25640624276f4b6b28015647bbeee0fb9a5a8 \
     https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-arm64.tar.gz /node.tar.gz
 
 # Select the right download stage based on the target architecture
