@@ -23,18 +23,6 @@ ADD --checksum=sha256:261af2af250dfd7e9f25cf151d1b2713a0adf8f10a9ad116c4947f6862
 # Select the right download stage based on the target architecture
 FROM node-${TARGETARCH} AS node-download
 
-FROM debian:bookworm-20261020@sha256:854dd8ab51d62866dbd8f5431d15ce77b12983a2a4a1e1fe43a2395dc7ef9f61 AS distroless-ca-certificates
-RUN --mount=type=tmpfs,target=/var/cache/apt \
-    --mount=type=tmpfs,target=/var/lib/apt/lists \
-    apt-get -qq update \
-    && DEBIAN_FRONTEND=noninteractive apt-get -qq install --no-install-recommends -y ca-certificates \
-    && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' ca-certificates)" ge '20250419~deb12u2' \
-    && mkdir -p /out/etc/ssl/certs /out/usr/share/doc/ca-certificates /out/var/lib/dpkg/status.d \
-    && cp /etc/ssl/certs/ca-certificates.crt /out/etc/ssl/certs/ \
-    && cp /usr/share/doc/ca-certificates/copyright /out/usr/share/doc/ca-certificates/ \
-    && dpkg-query -s ca-certificates | grep -v '^Status:' > /out/var/lib/dpkg/status.d/ca-certificates \
-    && cp /var/lib/dpkg/info/ca-certificates.md5sums /out/var/lib/dpkg/status.d/
-
 FROM ghcr.io/cybozu/golang:1.27.4.2_noble@sha256:d67fe74db8e836f3da613a05a680a473a09ff035a977e4afd5280508310a8d72 AS build
 ENV GOPROXY=https://golang.flatt.tech
 # Fetch npm packages via Takumi Guard. The environment variable takes precedence over
@@ -72,7 +60,6 @@ LABEL org.opencontainers.image.source="https://github.com/cybozu/neco-containers
 #       TLS certificates via cert-manager rather than using Pomerium's autocert.
 
 WORKDIR /pomerium
-COPY --from=distroless-ca-certificates --chown=0:0 /out/ /
 COPY --from=build /work/pomerium/bin/* /bin/
 COPY --from=build /config.yaml ./config.yaml
 COPY --from=build /work/pomerium/LICENSE ./LICENSE
