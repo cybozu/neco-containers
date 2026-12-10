@@ -2,7 +2,8 @@
 
 # Follow upstream's major/minor version, but refer latest patch version.
 # https://github.com/pomerium/pomerium/blob/85e8e7b85806924d41343fd5703ac9c491f95965/.tool-versions
-ARG NODE_VERSION=24.24.0
+# It temporarily differs from the upstream version to address a security release. https://nodejs.org/en/blog/vulnerability/december-2026-security-releases
+ARG NODE_VERSION=24.24.0 
 
 FROM scratch AS source
 ARG POMERIUM_VERSION=0.34.2
