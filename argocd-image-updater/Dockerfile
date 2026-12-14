@@ -43,7 +43,7 @@ RUN --mount=type=secret,id=netrc,target=/root/.netrc \
     mkdir -p dist && \
     OS=${TARGETOS} ARCH=${TARGETARCH} make build GIT_COMMIT=${ARGOCD_IMAGE_UPDATER_GIT_COMMIT}
 
-FROM ghcr.io/cybozu/ubuntu:24.04.20261113@sha256:74243e15b3f04c67d11f86a43092d1e54f73ee8a1049f3175ea8b87273abc723
+FROM ghcr.io/cybozu/ubuntu:24.04.20261127@sha256:c9cca10617a71eadf2a1018f735bb0117a1e3defe26db2f74e01fcbb92bf05f1
 LABEL org.opencontainers.image.source="https://github.com/cybozu/neco-containers"
 
 RUN groupadd -g 10000 argocd && \
