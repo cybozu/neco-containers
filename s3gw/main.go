@@ -1,16 +1,20 @@
 package main
 
 import (
+	"context"
+	"errors"
 	"fmt"
+	"net"
 	"net/http"
 	"os"
+	"os/signal"
+	"syscall"
 	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/feature/s3/transfermanager"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/cybozu-go/log"
-	"github.com/cybozu-go/well"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 	flag "github.com/spf13/pflag"
@@ -65,14 +69,11 @@ func init() {
 	flag.StringVar(&flagListen, "listen", ":80", "addr:port to listen to")
 	flag.StringVar(&flagHostsAllow, "hosts-allow", "", "subnets allowed to access to this gw, separated by comma")
 	flag.StringVar(&flagHostsDeny, "hosts-deny", "", "subnets denied to access to this gw, separated by comma")
-	flag.DurationVar(&flagReadTimeout, "read-timeout", 0, "read timeout for each requests as a http server. the default value (0) means library default, which is 30s, not indefinite.")
+	flag.DurationVar(&flagReadTimeout, "read-timeout", 30*time.Second, "read timeout for each requests as a http server.")
 }
 
 func main() {
 	flag.Parse()
-	if err := (well.LogConfig{}).Apply(); err != nil {
-		log.ErrorExit(err)
-	}
 
 	// names of envs which must not be empty
 	envNames := []string{
@@ -122,12 +123,10 @@ func main() {
 		opts.PartSizeBytes = partSize
 	})
 	mux := http.NewServeMux()
-	server := &well.HTTPServer{
-		Server: &http.Server{
-			Handler:     mux,
-			Addr:        flagListen,
-			ReadTimeout: flagReadTimeout,
-		},
+	server := &http.Server{
+		Handler:     mux,
+		Addr:        flagListen,
+		ReadTimeout: flagReadTimeout,
 	}
 
 	listHandler := promhttp.InstrumentHandlerCounter(requestsCounter.MustCurryWith(prometheus.Labels{"handler": "list"}),
@@ -151,16 +150,47 @@ func main() {
 	mux.HandleFunc("/health", healthHandler)
 	mux.Handle("/metrics", promhttp.Handler())
 
-	err = server.ListenAndServe()
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+
+	l, err := net.Listen("tcp", server.Addr)
 	if err != nil {
 		log.ErrorExit(err)
 	}
+
+	if err := run(ctx, server, l); err != nil {
+		log.ErrorExit(err)
+	}
+}
+
+// run serves HTTP requests on l until ctx is canceled, then shuts down the server gracefully.
+// It returns nil if the server is shut down by the cancellation of ctx.
+func run(ctx context.Context, server *http.Server, l net.Listener) error {
 	//nolint:errcheck
 	log.Info("starting...", nil)
 
-	well.Stop()
-	err = well.Wait()
-	if !well.IsSignaled(err) && err != nil {
-		log.ErrorExit(err)
+	serveErr := make(chan error, 1)
+	go func() {
+		serveErr <- server.Serve(l)
+	}()
+
+	select {
+	case err := <-serveErr:
+		return err
+	case <-ctx.Done():
 	}
+
+	//nolint:errcheck
+	log.Info("shutting down...", map[string]any{
+		"cause": context.Cause(ctx).Error(),
+	})
+	// ctx has already been canceled, so use a new context.
+	// No timeout is set to wait for all in-flight requests to complete.
+	if err := server.Shutdown(context.Background()); err != nil {
+		return err
+	}
+	if err := <-serveErr; !errors.Is(err, http.ErrServerClosed) {
+		return err
+	}
+	return nil
 }
