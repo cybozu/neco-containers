@@ -1,14 +1,14 @@
 # syntax=docker/dockerfile:1
 
-ARG ARGOCD_IMAGE_UPDATER_VERSION=1.3.0
+ARG ARGOCD_IMAGE_UPDATER_VERSION=1.4.1
 # Argocd image updater requires the git commit hash in Makefile.
 # https://github.com/argoproj-labs/argocd-image-updater/blob/1b622412d7ecc2392e86bd5d1d2fee755fc71ca1/Makefile#L18
-ARG ARGOCD_IMAGE_UPDATER_GIT_COMMIT=098b544f1c7d6d1368e89c3f8d92415ede353916
+ARG ARGOCD_IMAGE_UPDATER_GIT_COMMIT=a8f67384e7cf12c77f421468ca108e461ef84c2b
 ARG AWSCLI_VERSION=2.36.40
 
 FROM scratch AS argocd-image-updater-src
 ARG ARGOCD_IMAGE_UPDATER_VERSION
-ADD --checksum=sha256:76634c40ba71619bcdf0441228e5c52303f03563ffb6650b32af683eb1ee3238 \
+ADD --checksum=sha256:a4db7e357ebff132f752fd1dc3f5f89970621f4d2f88eb98ebde300619255a09 \
     https://github.com/argoproj-labs/argocd-image-updater/archive/refs/tags/v${ARGOCD_IMAGE_UPDATER_VERSION}.tar.gz /src.tar.gz
 
 FROM scratch AS awscli-download-amd64
@@ -27,7 +27,7 @@ ADD --checksum=sha256:a0c326843a091cb907849f18aa4c720ef5a59a9eaa541c20a4c1f61c98
 
 FROM awscli-download-${TARGETARCH} AS awscli-download
 
-FROM ghcr.io/cybozu/golang:1.26.10.2_noble@sha256:8d900a9ee78c02dbe4e2d2e23800c4d21714dfaf8c679935afa668ca0993a0e4 AS builder
+FROM ghcr.io/cybozu/golang:1.26.11.2_noble@sha256:a9dc8ceeff5b294415cb15f7e6ae4afbc48a8e4a8c6862b88afc87f2edd9f3ed AS builder
 ENV GOPROXY=https://golang.flatt.tech
 
 ARG TARGETOS=linux
