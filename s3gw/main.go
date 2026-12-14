@@ -3,7 +3,7 @@ package main
 import (
 	"context"
 	"errors"
-	"fmt"
+	"log/slog"
 	"net"
 	"net/http"
 	"os"
@@ -14,7 +14,6 @@ import (
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/feature/s3/transfermanager"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
-	"github.com/cybozu-go/log"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 	flag "github.com/spf13/pflag"
@@ -74,6 +73,7 @@ func init() {
 
 func main() {
 	flag.Parse()
+	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stderr, nil)))
 
 	// names of envs which must not be empty
 	envNames := []string{
@@ -90,7 +90,8 @@ func main() {
 		}
 	}
 	if len(emptyEnvNames) != 0 {
-		log.ErrorExit(fmt.Errorf("some environment variables are empty: %v", emptyEnvNames))
+		slog.Error("some environment variables are empty", "variables", emptyEnvNames)
+		os.Exit(1)
 	}
 
 	bucketHost = os.Getenv("BUCKET_HOST")
@@ -108,7 +109,8 @@ func main() {
 
 	allowdeny, err := ParseAllowDeny(flagHostsAllow, flagHostsDeny)
 	if err != nil {
-		log.ErrorExit(err)
+		slog.Error("failed to parse allow/deny rules", "error", err)
+		os.Exit(1)
 	}
 
 	client = s3.NewFromConfig(aws.Config{
@@ -155,19 +157,20 @@ func main() {
 
 	l, err := net.Listen("tcp", server.Addr)
 	if err != nil {
-		log.ErrorExit(err)
+		slog.Error("failed to listen", "error", err)
+		os.Exit(1)
 	}
 
 	if err := run(ctx, server, l); err != nil {
-		log.ErrorExit(err)
+		slog.Error("failed to run HTTP server", "error", err)
+		os.Exit(1)
 	}
 }
 
 // run serves HTTP requests on l until ctx is canceled, then shuts down the server gracefully.
 // It returns nil if the server is shut down by the cancellation of ctx.
 func run(ctx context.Context, server *http.Server, l net.Listener) error {
-	//nolint:errcheck
-	log.Info("starting...", nil)
+	slog.Info("starting...")
 
 	serveErr := make(chan error, 1)
 	go func() {
@@ -180,10 +183,7 @@ func run(ctx context.Context, server *http.Server, l net.Listener) error {
 	case <-ctx.Done():
 	}
 
-	//nolint:errcheck
-	log.Info("shutting down...", map[string]any{
-		"cause": context.Cause(ctx).Error(),
-	})
+	slog.Info("shutting down...", "cause", context.Cause(ctx))
 	// ctx has already been canceled, so use a new context.
 	// No timeout is set to wait for all in-flight requests to complete.
 	if err := server.Shutdown(context.Background()); err != nil {

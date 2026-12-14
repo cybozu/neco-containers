@@ -111,3 +111,5 @@ s3gw no longer depends on [cybozu-go/well](https://github.com/cybozu-go/well), a
 - The delay of the shutdown after receiving a signal, including the `CANCELLATION_DELAY_SECONDS` environment variable.
 
 The cancellation of HTTP requests follows the standard `net/http` behavior: a request and the S3 API requests made for it are canceled when the client connection is closed or reading the request fails (e.g. `--read-timeout` expires), but not by the shutdown.
+
+Logs are written to stderr in JSON format by the standard `log/slog` package instead of [cybozu-go/log](https://github.com/cybozu-go/log).
