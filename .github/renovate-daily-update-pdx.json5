@@ -1,0 +1,94 @@
+// Renovate configuration for the daily update of cybozu-managed images
+// (ghcr.io/cybozu/*) used by the components owned by @cybozu/pdx.
+//
+// This file is passed to Renovate as the global configuration by
+// .github/workflows/renovate-daily-update-pdx.yaml.
+// It is intentionally not named renovate.json5 so that Renovate never picks it up as a repository configuration.
+{
+  $schema: 'https://docs.renovatebot.com/renovate-schema.json',
+  extends: [
+    'config:best-practices',
+    ':disableDependencyDashboard',
+  ],
+  configMigration: false,
+  semanticCommits: 'disabled',
+  labels: [
+    'dependencies',
+  ],
+  separateMajorMinor: false,
+  enabledManagers: [
+    'dockerfile',
+  ],
+  // Components owned by @cybozu/pdx in .github/CODEOWNERS.
+  includePaths: [
+    'argocd/**',
+    'argocd-image-updater/**',
+    'argo-rollouts/**',
+    'bucket-provisioner-light/**',
+    // golang-all is out of scope because its TAG is also updated by .github/workflows/update.yaml.
+    // 'golang-all/**',
+    'pomerium/**',
+    'pomerium-ingress-controller/**',
+    'teleport-node/**',
+  ],
+  packageRules: [
+    {
+      // Update only cybozu-managed images.
+      matchPackageNames: [
+        '!ghcr.io/cybozu/**',
+        '!ghcr.io/cybozu-go/**',
+      ],
+      enabled: false,
+    },
+    {
+      // e.g. 1.26.11.2_noble
+      // Keep the Ubuntu codename suffix by treating it as the compatibility part,
+      // and stay on the same Go minor version (e.g. 1.26.x).
+      // Go minor version upgrades (e.g. 1.26 -> 1.27) should be done manually.
+      matchPackageNames: [
+        'ghcr.io/cybozu/golang',
+      ],
+      versioning: 'regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)\\.(?<build>\\d+)_(?<compatibility>.+)$',
+      allowedVersions: '/^{{major}}\\.{{minor}}\\./',
+    },
+    {
+      // e.g. 24.04.20261113
+      // Keep the Ubuntu version by treating it as the compatibility part.
+      matchPackageNames: [
+        'ghcr.io/cybozu/ubuntu',
+        'ghcr.io/cybozu/ubuntu-debug',
+        'ghcr.io/cybozu/ubuntu-dev',
+      ],
+      versioning: 'regex:^(?<compatibility>\\d+\\.\\d+)\\.(?<major>\\d{8})$',
+    },
+    {
+      matchPackageNames: [
+        'ghcr.io/cybozu/**',
+        'ghcr.io/cybozu-go/**',
+      ],
+      groupName: 'cybozu images for PDX components',
+      groupSlug: 'daily-update-cybozu-images',
+      bumpVersions: [
+        {
+          // A container image is rebuilt only when its TAG is changed,
+          // so bump the container image version in TAG of every directory whose Dockerfile is updated.
+          name: 'TAG',
+          // bumpVersions runs once per branch, and `packageFileDir` of the branch refers only to the first update.
+          // Build a pattern that matches TAG of all the updated directories instead.
+          filePatterns: [
+            '/^({{#each upgrades}}{{#unless @first}}|{{/unless}}{{{packageFileDir}}}{{/each}})/TAG$/',
+          ],
+          matchStrings: [
+            // Increment the last number of X.Y.Z.A (and longer) with an optional suffix.
+            // e.g. 3.3.16.5 -> 3.3.16.6, 1.26.11.2_noble -> 1.26.11.3_noble, 0.30.0.1-ubuntu24.04 -> 0.30.0.2-ubuntu24.04
+            '\\.(?<version>\\d+\\.\\d+\\.\\d+)(?:[-_]|\\s*$)',
+            // Increment the last number of X.Y.Z.
+            // e.g. 0.1.1 -> 0.1.2
+            '^(?<version>\\d+\\.\\d+\\.\\d+)\\s*$',
+          ],
+          bumpType: 'patch',
+        },
+      ],
+    },
+  ],
+}

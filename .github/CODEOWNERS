@@ -81,6 +81,8 @@
 /pomerium-ingress-controller/     @cybozu/pdx
 /teleport-node/                   @cybozu/pdx
 .github/workflows/update.yaml     @cybozu/pdx
+.github/workflows/renovate-daily-update-pdx.yaml  @cybozu/pdx
+.github/renovate-daily-update-pdx.json5           @cybozu/pdx
 
 # ---- DAP (@cybozu/landsat) ----
 /alertmanager/                    @cybozu/landsat
