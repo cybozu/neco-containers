@@ -1,13 +1,13 @@
 # syntax=docker/dockerfile:1
-ARG MEOWS_RUNNER_TAG=2.338.2-ubuntu22.04-meows0.30.0
-ARG MEOWS_RUNNER_CHECKSUM=sha256:9a2270f64ad9b919f173ed9f29eecb40d825248cc34a3e59529fc1ec8d8eb23a
+ARG MEOWS_RUNNER_TAG=2.339.0-ubuntu22.04-meows0.31.6
+ARG MEOWS_RUNNER_CHECKSUM=sha256:7cb9538dbf4bf9e25c8b4f35c0593e56532bf237e8146db1946a1b3788ffb0f6
 
 FROM ghcr.io/cybozu/golang:1.26.10.2_jammy@sha256:3eef041d10b4e256fdec45b12a1ede21dab502c254f3da7e2bdcf3cb2ec7e718 AS builder
 ENV GOPROXY=https://golang.flatt.tech
 
 WORKDIR /go/src/github.com/fullstorydev/grpcurl
-ARG GRPCURL_VERSION=1.9.3
-ARG GRPCURL_SHA256=bb555087f279af156159c86d4d3d5dd3f2991129e4cd6b09114e6851a679340d
+ARG GRPCURL_VERSION=1.9.4
+ARG GRPCURL_SHA256=bea899ba2f483a951bf40aa05d41e069dd2f7bfe52d2a229717abfdb5620cb7c
 ADD --checksum=sha256:${GRPCURL_SHA256} \
     "https://github.com/fullstorydev/grpcurl/archive/v${GRPCURL_VERSION}.tar.gz" \
     grpcurl.tar.gz

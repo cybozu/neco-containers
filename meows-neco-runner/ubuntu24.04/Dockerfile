@@ -1,26 +1,26 @@
 # syntax=docker/dockerfile:1
-ARG MEOWS_RUNNER_TAG=2.338.2-ubuntu24.04-meows0.30.0
-ARG MEOWS_RUNNER_CHECKSUM=sha256:b79eb0984707d2eabb55a1e7474e94352f7c81f4361ad3cc1eea7b820a3eba36
-ARG AWSCLI_VERSION=2.36.40
+ARG MEOWS_RUNNER_TAG=2.339.0-ubuntu24.04-meows0.31.6
+ARG MEOWS_RUNNER_CHECKSUM=sha256:f71dcc457f686ccbfe6fe5bd602e8813d0cdeff03c245c89b097795933634410
+ARG AWSCLI_VERSION=2.43.2
 
 FROM scratch AS awscli-download-amd64
 ARG AWSCLI_VERSION
-ADD --checksum=sha256:a904e314340ad4c4b62beb50e9259d4becb2acf3dffc86c96c553c834d7fdf7a \
+ADD --checksum=sha256:2202f3325020120d15bb607616addab35844abc415ed948a325aa8d6b634b705 \
     https://awscli.amazonaws.com/awscli-exe-linux-x86_64-${AWSCLI_VERSION}.zip /awscliv2.zip
 
 FROM scratch AS awscli-download-arm64
 ARG AWSCLI_VERSION
-ADD --checksum=sha256:f26e08d0d64d9f35f304a9df94d63cbd11ffe8881c8b4bf60be934cf9e4d13a9 \
+ADD --checksum=sha256:52e04e8ca1543c04096cbea59e5cad719b7f3fbefe78745ada59eab35cee1a04 \
     https://awscli.amazonaws.com/awscli-exe-linux-aarch64-${AWSCLI_VERSION}.zip /awscliv2.zip
 
 FROM awscli-download-${TARGETARCH} AS awscli-download
 
-FROM ghcr.io/cybozu/golang:1.26.10.2_noble@sha256:8d900a9ee78c02dbe4e2d2e23800c4d21714dfaf8c679935afa668ca0993a0e4 AS builder
+FROM ghcr.io/cybozu/golang:1.26.12.1_noble@sha256:519503a7ead6dcd42967f7afb5c0dfada638ee55c479635588d31c62f054bd2f AS builder
 ENV GOPROXY=https://golang.flatt.tech
 
 WORKDIR /go/src/github.com/fullstorydev/grpcurl
-ARG GRPCURL_VERSION=1.9.3
-ARG GRPCURL_SHA256=bb555087f279af156159c86d4d3d5dd3f2991129e4cd6b09114e6851a679340d
+ARG GRPCURL_VERSION=1.9.4
+ARG GRPCURL_SHA256=bea899ba2f483a951bf40aa05d41e069dd2f7bfe52d2a229717abfdb5620cb7c
 ADD --checksum=sha256:${GRPCURL_SHA256} \
     "https://github.com/fullstorydev/grpcurl/archive/v${GRPCURL_VERSION}.tar.gz" \
     grpcurl.tar.gz
