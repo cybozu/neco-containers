@@ -1,16 +1,16 @@
 # syntax=docker/dockerfile:1
 # Argo CD container
 
-ARG ARGOCD_VERSION=3.5.9
-ARG KUSTOMIZE_VERSION=5.8.1
+ARG ARGOCD_VERSION=3.5.13
+ARG KUSTOMIZE_VERSION=5.8.3
 ARG HELM_VERSION=4.2.1
 ARG GIT_LFS_VERSION=3.8.1
-ARG NODE_VERSION=24.22.1
+ARG NODE_VERSION=24.24.0
 ARG PNPM_VERSION=10.34.6
 
 FROM scratch AS kustomize-download
 ARG KUSTOMIZE_VERSION
-ADD --checksum=sha256:029a7f0f4e1932c52a0476cf02a0fd855c0bb85694b82c338fc648dcb53a819d \
+ADD --checksum=sha256:cb9e31198d3f63b44848bd0afc4c8efc56e6cfef9c93a4a39a211940e6decd61 \
     https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize%2Fv${KUSTOMIZE_VERSION}/kustomize_v${KUSTOMIZE_VERSION}_linux_amd64.tar.gz /kustomize.tar.gz
 
 FROM scratch AS helm-download
@@ -25,12 +25,12 @@ ADD --checksum=sha256:e72cf723a4a660438862282e8aecf3885fc8123e88bfcad534cf6b941a
 
 FROM scratch AS node-download
 ARG NODE_VERSION
-ADD --checksum=sha256:eb6728e77c576a35162c122c45ccadf224d89ff00abc8dae46cc2897c6002d7c \
+ADD --checksum=sha256:dde10a3a9dc4b3a942ecd0aef322dd9ed3ad869eebe7988cfba8101efd6ea937 \
     https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-x64.tar.gz /node.tar.gz
 
 FROM scratch AS argocd-src
 ARG ARGOCD_VERSION
-ADD --checksum=sha256:4e1d400761b52f03550bda2d14efecb122737e586a3a1eea8342a2e3984e3dcc \
+ADD --checksum=sha256:aa37be3b5e4fd4172dbcc7a5311a906674bc4cbcdfe217c24248f657ddc45097 \
     https://github.com/argoproj/argo-cd/archive/refs/tags/v${ARGOCD_VERSION}.tar.gz /src.tar.gz
 
 FROM scratch AS pnpm-download
@@ -38,7 +38,7 @@ ARG PNPM_VERSION
 ADD --checksum=sha256:1bdfa04c3acbbf019befa4cf51f73f1de2729f4a513f737d1295905277f3b9cf \
     https://github.com/pnpm/pnpm/releases/download/v${PNPM_VERSION}/pnpm-linux-x64 /pnpm
 
-FROM ghcr.io/cybozu/ubuntu:24.04.20261113@sha256:74243e15b3f04c67d11f86a43092d1e54f73ee8a1049f3175ea8b87273abc723 AS cybozu-ubuntu
+FROM ghcr.io/cybozu/ubuntu:25.04.20261216@sha256:a202d30dca11910f6fe5157bd16429279f414e08b21892efe35e8f0c6ef93a7e AS cybozu-ubuntu
 
 # Stage1: Initial Stage which prepares build dependencies and CLI tooling we need for out final image
 FROM cybozu-ubuntu AS builder
@@ -59,7 +59,7 @@ RUN --mount=type=bind,from=git-lfs-download,source=/git-lfs.tar.gz,target=/tmp/g
     tar xf /tmp/git-lfs.tar.gz -C /usr/local/bin --strip-components 1
 
 # Stage2; Argo CD Build Stage
-FROM ghcr.io/cybozu/golang:1.27.3.2_noble@sha256:d78937fddb26c4350824d4022f5c9dfe20bf762811ea31065f8c6d467c58bc30 AS argocd-build
+FROM ghcr.io/cybozu/golang:1.27.5.1_resolute@sha256:5e419dac6e73b43bf7a6c029dcd82e1234bb54d5907d83979a568f08efc1f786 AS argocd-build
 ENV GOPROXY=https://golang.flatt.tech
 # Fetch npm packages via Takumi Guard. The environment variable takes precedence over
 # any .npmrc (including one passed as the npmrc secret), so the registry is always the proxy.
@@ -135,6 +135,7 @@ COPY --from=argocd-build /go/src/github.com/argoproj/argo-cd/hack/git-verify-wra
 COPY --from=argocd-build /go/src/github.com/argoproj/argo-cd/LICENSE /usr/local/argocd/LICENSE
 
 RUN git lfs install --system
+RUN git config --system safe.bareRepository explicit
 
 WORKDIR /app/config
 RUN mkdir -p tls && \
