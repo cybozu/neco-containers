@@ -1,22 +1,39 @@
 package main
 
 import (
+	"context"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
+	"log/slog"
+	"net"
 	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
 	"time"
-
-	"github.com/cybozu-go/log"
-	"github.com/cybozu-go/well"
 )
 
 var flagListen = flag.String("listen", ":8000", "Listen address and port")
 
 func main() {
 	flag.Parse()
+	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stderr, nil)))
+
+	if err := run(*flagListen); err != nil {
+		slog.Error("testhttpd exited with error", "error", err)
+		os.Exit(1)
+	}
+}
+
+func run(addr string) error {
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+
 	mux := http.NewServeMux()
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		slog.Info("received request", "http_method", r.Method, "url", r.RequestURI, "http_host", r.Host, "remote_addr", r.RemoteAddr)
 		q := r.URL.Query()
 		if s := q.Get("sleep"); s != "" {
 			d, err := time.ParseDuration(s)
@@ -31,23 +48,36 @@ func main() {
 		}
 		_, _ = io.WriteString(w, "Hello")
 	})
-	s := &well.HTTPServer{
-		Server: &http.Server{
-			Addr:    *flagListen,
-			Handler: mux,
-		},
+	s := &http.Server{
+		Handler:     mux,
+		ReadTimeout: 30 * time.Second,
 	}
-	_ = log.Info("Start listening", map[string]any{
-		log.FnHTTPHost: *flagListen,
-	})
 
-	err := s.ListenAndServe()
+	l, err := net.Listen("tcp", addr)
 	if err != nil {
-		log.ErrorExit(err)
+		return err
+	}
+	slog.Info("start listening", "addr", l.Addr().String())
+
+	serveErr := make(chan error, 1)
+	go func() {
+		serveErr <- s.Serve(l)
+	}()
+
+	select {
+	case err := <-serveErr:
+		return err
+	case <-ctx.Done():
 	}
 
-	err = well.Wait()
-	if err != nil && !well.IsSignaled(err) {
-		log.ErrorExit(err)
+	slog.Info("shutting down", "cause", context.Cause(ctx))
+	// Wait for in-flight requests to complete without a timeout.
+	if err := s.Shutdown(context.Background()); err != nil {
+		return err
 	}
+	if err := <-serveErr; !errors.Is(err, http.ErrServerClosed) {
+		return err
+	}
+	slog.Info("shutdown completed")
+	return nil
 }
