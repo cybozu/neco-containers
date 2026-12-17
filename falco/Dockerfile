@@ -50,10 +50,13 @@ RUN cmake -B build -S . \
     -DFALCO_VERSION=${FALCO_VERSION} \
     && cmake --build build --target falco -j"$(nproc)"
 
+# CPack strips the binary (CPACK_STRIP_FILES=ON) even though it is compiled with -ggdb.
+# Replace it with the unstripped one so that symbols and debug info can be resolved.
 RUN ARCH=$(uname -m) && \
     cmake --build build --target package && \
     tar -xf "build/falco-${FALCO_VERSION}-${ARCH}.tar.gz" -C /tmp && \
     mv "/tmp/falco-${FALCO_VERSION}-${ARCH}" /install && \
+    install -m 0755 build/userspace/falco/falco /install/usr/bin/falco && \
     rm -rf /install/usr/src/falco-* \
            /install/usr/bin/falcoctl \
            /install/etc/falcoctl
