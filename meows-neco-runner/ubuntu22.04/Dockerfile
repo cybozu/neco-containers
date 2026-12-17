@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
-ARG MEOWS_RUNNER_TAG=2.339.0-ubuntu22.04-meows0.31.8
-ARG MEOWS_RUNNER_CHECKSUM=sha256:6d9bdda5d48b53bc5fce36b2eebe612f5296fddf6a26365101d38604f59d33e4
+ARG MEOWS_RUNNER_TAG=2.339.1-ubuntu22.04-meows0.31.10
+ARG MEOWS_RUNNER_CHECKSUM=sha256:17760a0fd5d24e885addf8c0fa7e2e6bd842eb99d1812d2fffe537bcc82d34ce
 
 FROM ghcr.io/cybozu/golang:1.26.10.2_jammy@sha256:3eef041d10b4e256fdec45b12a1ede21dab502c254f3da7e2bdcf3cb2ec7e718 AS builder
 ENV GOPROXY=https://golang.flatt.tech

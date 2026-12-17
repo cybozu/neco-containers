@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
-ARG MEOWS_RUNNER_TAG=2.338.2-ubuntu22.04-meows0.31.1
-ARG MEOWS_RUNNER_CHECKSUM=sha256:71da490bf1c3865deebf08b26ce5cbc4333efa56661c63bb777032139af1f837
+ARG MEOWS_RUNNER_TAG=2.339.1-ubuntu22.04-meows0.31.10
+ARG MEOWS_RUNNER_CHECKSUM=sha256:17760a0fd5d24e885addf8c0fa7e2e6bd842eb99d1812d2fffe537bcc82d34ce
 
 FROM scratch AS go-download
 ADD --checksum=sha256:ccfe7ae822d2c2f41f4fe7c956199967a4dac22d0ee0d2b2bfdb440aab3b20c5 \
