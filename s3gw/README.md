@@ -23,6 +23,14 @@ Options
 - `--hosts-allow`: subnets allowed to access to this gw, separated by comma
 - `--hosts-deny`: subnets denied to access to this gw, separated by comma
   - note: `--hosts-allow` and `--hosts-deny` control access to `/bucket/` only. `/health` and `/metrics` accept access from everywhere.
+- `--read-timeout`: read timeout for each request (passed to http.Server.ReadTimeout). The default is 30s.
+
+Shutdown
+--------
+
+When s3gw receives SIGINT or SIGTERM, it immediately stops accepting new connections, waits for in-flight requests to complete without timeout, and exits with status 0.
+
+If you need to keep accepting requests until the Pod is removed from the Service endpoints, use `lifecycle.preStop` of the Pod.
 
 Supported API
 -------------
@@ -91,3 +99,17 @@ Restrictions
 ------------
 
 This software is originally designed to proxy requests to Ceph RGW. It may not work with real Amazon S3.
+
+Changes in 1.1.0
+----------------
+
+s3gw no longer depends on [cybozu-go/well](https://github.com/cybozu-go/well), and the following features provided by it have been removed:
+
+- `--logfile`, `--loglevel` and `--logformat` options. Specifying them is an error.
+- HTTP access logs.
+- Request ID handling, including the `REQUEST_ID_HEADER` environment variable.
+- The delay of the shutdown after receiving a signal, including the `CANCELLATION_DELAY_SECONDS` environment variable.
+
+The cancellation of HTTP requests follows the standard `net/http` behavior: a request and the S3 API requests made for it are canceled when the client connection is closed or reading the request fails (e.g. `--read-timeout` expires), but not by the shutdown.
+
+Logs are written to stderr in JSON format by the standard `log/slog` package instead of [cybozu-go/log](https://github.com/cybozu-go/log).

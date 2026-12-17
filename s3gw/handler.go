@@ -5,13 +5,13 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/feature/s3/transfermanager"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
-	"github.com/cybozu-go/log"
 )
 
 type credentialsProvider struct{}
@@ -99,10 +99,7 @@ func listHandlerFunc(res http.ResponseWriter, req *http.Request) {
 	}
 	res.Header().Set("Content-Length", fmt.Sprint(len(marshalled)))
 	if _, err := res.Write(marshalled); err != nil {
-		//nolint:errcheck
-		log.Error("failed to write list response", map[string]any{
-			log.FnError: err,
-		})
+		slog.Error("failed to write list response", "error", err)
 	}
 }
 
@@ -133,10 +130,7 @@ func objectGetHandlerFunc(res http.ResponseWriter, req *http.Request) {
 	}
 	defer func() {
 		if err := output.Body.Close(); err != nil {
-			//nolint:errcheck
-			log.Error("failed to close object response body", map[string]any{
-				log.FnError: err,
-			})
+			slog.Error("failed to close object response body", "error", err)
 		}
 	}()
 
@@ -148,10 +142,7 @@ func objectGetHandlerFunc(res http.ResponseWriter, req *http.Request) {
 	}
 
 	if _, err := io.Copy(res, output.Body); err != nil {
-		//nolint:errcheck
-		log.Error("failed to write object response", map[string]any{
-			log.FnError: err,
-		})
+		slog.Error("failed to write object response", "error", err)
 	}
 }
 
