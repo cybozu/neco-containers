@@ -34,7 +34,7 @@ RUN --mount=type=tmpfs,target=/var/cache/apt \
     && dpkg-query -s ca-certificates | grep -v '^Status:' > /out/var/lib/dpkg/status.d/ca-certificates \
     && cp /var/lib/dpkg/info/ca-certificates.md5sums /out/var/lib/dpkg/status.d/
 
-FROM ghcr.io/cybozu/golang:1.26.10.2_noble@sha256:8d900a9ee78c02dbe4e2d2e23800c4d21714dfaf8c679935afa668ca0993a0e4 AS build
+FROM ghcr.io/cybozu/golang:1.26.12.1_noble@sha256:519503a7ead6dcd42967f7afb5c0dfada638ee55c479635588d31c62f054bd2f AS build
 ARG INGRESS_CONTROLLER_VERSION=0.33.6
 ARG INGRESS_CONTROLLER_COMMIT=9b075d643f3a00c13424fe3508a5afd360a6e9aa
 ENV GOPROXY=https://golang.flatt.tech

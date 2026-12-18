@@ -1,4 +1,4 @@
-FROM ghcr.io/cybozu/golang:1.26.11.1_noble@sha256:548f10d90cc3389e7f6d22253fa02ae867b89e684c8f6b54e970f29316fc20c1 AS builder
+FROM ghcr.io/cybozu/golang:1.26.12.1_noble@sha256:519503a7ead6dcd42967f7afb5c0dfada638ee55c479635588d31c62f054bd2f AS builder
 ENV GOPROXY=https://golang.flatt.tech
 
 WORKDIR /workspace

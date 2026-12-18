@@ -24,7 +24,7 @@ ADD --checksum=sha256:b6f6681e3560e4d61ffbcd6686e25640624276f4b6b28015647bbeee0f
 # Select the right download stage based on the target architecture
 FROM node-${TARGETARCH} AS node-download
 
-FROM ghcr.io/cybozu/golang:1.27.4.2_noble@sha256:d67fe74db8e836f3da613a05a680a473a09ff035a977e4afd5280508310a8d72 AS build
+FROM ghcr.io/cybozu/golang:1.27.5.1_noble@sha256:0db2e62161f863e4ff7ce402c5809c3bfd498d42045b23e8313a2c594b5a850a AS build
 ENV GOPROXY=https://golang.flatt.tech
 # Fetch npm packages via Takumi Guard. The environment variable takes precedence over
 # any .npmrc (including one passed as the npmrc secret), so the registry is always the proxy.

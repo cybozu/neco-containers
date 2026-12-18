@@ -27,7 +27,7 @@ ADD --checksum=sha256:8533e66da7cf9812c1a609ff5c48e8de4a1f6952c3a4a3c205587aa447
 
 FROM awscli-download-${TARGETARCH} AS awscli-download
 
-FROM ghcr.io/cybozu/golang:1.26.11.2_noble@sha256:a9dc8ceeff5b294415cb15f7e6ae4afbc48a8e4a8c6862b88afc87f2edd9f3ed AS builder
+FROM ghcr.io/cybozu/golang:1.26.12.1_noble@sha256:519503a7ead6dcd42967f7afb5c0dfada638ee55c479635588d31c62f054bd2f AS builder
 ENV GOPROXY=https://golang.flatt.tech
 
 ARG TARGETOS=linux
@@ -43,7 +43,7 @@ RUN --mount=type=secret,id=netrc,target=/root/.netrc \
     mkdir -p dist && \
     OS=${TARGETOS} ARCH=${TARGETARCH} make build GIT_COMMIT=${ARGOCD_IMAGE_UPDATER_GIT_COMMIT}
 
-FROM ghcr.io/cybozu/ubuntu:24.04.20261127@sha256:c9cca10617a71eadf2a1018f735bb0117a1e3defe26db2f74e01fcbb92bf05f1
+FROM ghcr.io/cybozu/ubuntu:24.04.20261217@sha256:180437a0035069a2c995bf601921aefd4565b4866aea5b7e001eeb96949b24c7
 LABEL org.opencontainers.image.source="https://github.com/cybozu/neco-containers"
 
 RUN groupadd -g 10000 argocd && \

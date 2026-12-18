@@ -14,7 +14,7 @@ RUN --mount=type=secret,id=netrc,target=/root/.netrc \
     make build/teleport OS=linux WEBASSETS_SKIP_BUILD=1
 
 # Stage3: setup runtime container
-FROM ghcr.io/cybozu/ubuntu-debug:24.04.20261113@sha256:ac771362359ae72326b532f146ea31b595a01f92a6ecd402db6b27ef88a8a091
+FROM ghcr.io/cybozu/ubuntu-debug:24.04.20261217@sha256:822e492f20d50fae144e148c00f10d6217df8b76df65253b1a983bcf09ba7e6b
 LABEL org.opencontainers.image.source="https://github.com/cybozu/neco-containers"
 
 RUN apt-get update && \
