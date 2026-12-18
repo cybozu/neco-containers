@@ -19,8 +19,6 @@
 
 # ---- Neco Infrastructure (@cybozu/neco-infrastructure) ----
 /admission/                       @cybozu/neco-infrastructure
-/bmc-log-collector/               @cybozu/neco-infrastructure
-/bmc-reverse-proxy/               @cybozu/neco-infrastructure
 /cadvisor/                        @cybozu/neco-infrastructure
 /coredns/                         @cybozu/neco-infrastructure
 /etcd/                            @cybozu/neco-infrastructure
