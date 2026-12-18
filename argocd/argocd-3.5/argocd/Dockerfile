@@ -38,7 +38,7 @@ ARG PNPM_VERSION
 ADD --checksum=sha256:1bdfa04c3acbbf019befa4cf51f73f1de2729f4a513f737d1295905277f3b9cf \
     https://github.com/pnpm/pnpm/releases/download/v${PNPM_VERSION}/pnpm-linux-x64 /pnpm
 
-FROM ghcr.io/cybozu/ubuntu:25.04.20261216@sha256:a202d30dca11910f6fe5157bd16429279f414e08b21892efe35e8f0c6ef93a7e AS cybozu-ubuntu
+FROM ghcr.io/cybozu/ubuntu:26.04.20261216@sha256:a202d30dca11910f6fe5157bd16429279f414e08b21892efe35e8f0c6ef93a7e AS cybozu-ubuntu
 
 # Stage1: Initial Stage which prepares build dependencies and CLI tooling we need for out final image
 FROM cybozu-ubuntu AS builder
