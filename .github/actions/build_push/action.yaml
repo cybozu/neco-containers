@@ -84,6 +84,7 @@ runs:
         done
 
     - name: Push
+      id: push
       if: ${{ inputs.push == 'true' }}
       uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
       with:
@@ -95,3 +96,11 @@ runs:
         secret-files: |
           netrc=${{ steps.takumi-guard.outputs.netrc }}
           npmrc=${{ steps.takumi-guard.outputs.npmrc }}
+
+    - name: Sign
+      if: ${{ inputs.push == 'true' }}
+      uses: ./.github/actions/sign_image
+      with:
+        tags: ${{ inputs.tags }}
+        digest: ${{ steps.push.outputs.digest }}
+        dir: ${{ inputs.dir }}
