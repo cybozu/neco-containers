@@ -107,7 +107,11 @@ func (ce *cephExecuter) update(ctx context.Context) {
 
 	jsonBytes, err := executeCommand(ctx, ce.rule.command, nil)
 	if err != nil {
-		logger.Warn("command execution failed", "command", ce.rule.command)
+		args := []any{"command", ce.rule.command, "error", err}
+		if exitErr, ok := errors.AsType[*exec.ExitError](err); ok {
+			args = append(args, "stderr", string(exitErr.Stderr))
+		}
+		logger.Warn("command execution failed", args...)
 		ce.failedCounter["command"] += 1
 		return
 	}
@@ -115,7 +119,7 @@ func (ce *cephExecuter) update(ctx context.Context) {
 	for name, metric := range ce.rule.metrics {
 		result, err := executeCommand(ctx, []string{"jq", "-r", metric.jqFilter}, bytes.NewBuffer(jsonBytes))
 		if err != nil {
-			logger.Warn("jq command failed", "filter", metric.jqFilter)
+			logger.Warn("jq command failed", "filter", metric.jqFilter, "error", err)
 			ce.failedCounter["jq"] += 1
 			continue
 		}
@@ -135,37 +139,6 @@ func executeCommand(ctx context.Context, command []string, input io.Reader) ([]b
 	defer cancel()
 
 	cmd := exec.CommandContext(ctx, command[0], command[1:]...)
-	stdout, err := cmd.StdoutPipe()
-	if err != nil {
-		return nil, err
-	}
-	defer stdout.Close()
-
-	if input != nil {
-		stdin, err := cmd.StdinPipe()
-		if err != nil {
-			return nil, err
-		}
-		go func() {
-			defer stdin.Close()
-			if _, err = io.Copy(stdin, input); err != nil {
-				logger.Error("failed to io.Copy", "error", err)
-			}
-		}()
-	}
-
-	if err := cmd.Start(); err != nil {
-		return nil, err
-	}
-
-	r, err := io.ReadAll(stdout)
-	if err != nil {
-		return r, err
-	}
-
-	if err := cmd.Wait(); err != nil {
-		return r, err
-	}
-
-	return r, nil
+	cmd.Stdin = input
+	return cmd.Output()
 }
