@@ -43,7 +43,8 @@ GitHub Actions does the following each time commits are pushed to a branch.
 
 Images pushed by the `main` workflow are signed with cosign (keyless) by the identity of the workflow.
 The signature records the directory the image was built from as the annotation `dir`.
-Every directory shares this identity, so check `dir` to know that the image was built from the expected directory:
+Every directory shares this identity, so check `dir` to know that the image was built from the expected directory.
+Use cosign v3 or later, without logging in; cosign v2 does not find signatures made by cosign v3, which the workflow uses:
 
 ```sh
 cosign verify ghcr.io/cybozu/<image>:<tag> \
