@@ -5,11 +5,11 @@
 # - Kubectl plugin image
 
 FROM scratch AS argo-rollouts-src
-ARG ARGO_ROLLOUTS_VERSION=1.10.0
-ADD --checksum=sha256:843109c33b1fea73475c5d56255ea00149663964c5c02382832a1dcf51d5219a \
+ARG ARGO_ROLLOUTS_VERSION=1.11.0
+ADD --checksum=sha256:4e2528e4f027e2f987ceb3150226c1dd6306576028f357560eab5e7c4928c499 \
     https://github.com/argoproj/argo-rollouts/archive/refs/tags/v${ARGO_ROLLOUTS_VERSION}.tar.gz /src.tar.gz
 
-FROM ghcr.io/cybozu/golang:1.26.10.2_noble@sha256:8d900a9ee78c02dbe4e2d2e23800c4d21714dfaf8c679935afa668ca0993a0e4 AS builder
+FROM ghcr.io/cybozu/golang:1.26.12.1_noble@sha256:519503a7ead6dcd42967f7afb5c0dfada638ee55c479635588d31c62f054bd2f AS builder
 ENV GOPROXY=https://golang.flatt.tech
 
 WORKDIR /work/argo-rollouts
