@@ -2,7 +2,7 @@
 # Argo CD container
 
 ARG ARGOCD_VERSION=3.5.13
-ARG KUSTOMIZE_VERSION=5.8.3
+ARG KUSTOMIZE_VERSION=5.8.1
 ARG HELM_VERSION=4.2.1
 ARG GIT_LFS_VERSION=3.8.1
 ARG NODE_VERSION=24.24.0
@@ -10,7 +10,7 @@ ARG PNPM_VERSION=10.34.6
 
 FROM scratch AS kustomize-download
 ARG KUSTOMIZE_VERSION
-ADD --checksum=sha256:cb9e31198d3f63b44848bd0afc4c8efc56e6cfef9c93a4a39a211940e6decd61 \
+ADD --checksum=sha256:029a7f0f4e1932c52a0476cf02a0fd855c0bb85694b82c338fc648dcb53a819d \
     https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize%2Fv${KUSTOMIZE_VERSION}/kustomize_v${KUSTOMIZE_VERSION}_linux_amd64.tar.gz /kustomize.tar.gz
 
 FROM scratch AS helm-download
