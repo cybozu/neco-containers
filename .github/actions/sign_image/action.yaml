@@ -1,0 +1,45 @@
+name: "Sign image"
+description: >-
+  Sign a pushed container image with cosign (keyless) and verify the signature.
+  The signature is by the identity of the calling workflow, e.g.
+  https://github.com/cybozu/neco-containers/.github/workflows/main.yaml@refs/heads/main,
+  and records the directory the image was built from as the annotation `dir`.
+  The job needs `id-token: write` and must be logged in to the registry.
+
+inputs:
+  tags:
+    description: >-
+      comma-separated tags of the pushed image, as passed to docker/build-push-action,
+      e.g. ghcr.io/cybozu/<name>:<tag>. Only the image name is used.
+    required: true
+  digest:
+    description: "digest of the pushed image (sha256:...)"
+    required: true
+  dir:
+    description: "build context directory of the image"
+    required: true
+
+runs:
+  using: "composite"
+  steps:
+    - uses: ./.github/actions/setup-cosign
+    - name: Sign and verify
+      shell: bash
+      env:
+        TAGS: ${{ inputs.tags }}
+        DIGEST: ${{ inputs.digest }}
+        DIR: ${{ inputs.dir }}
+        CERTIFICATE_IDENTITY: https://github.com/${{ github.workflow_ref }}
+      run: |
+        if [[ ! "${DIGEST}" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+          echo "Error: invalid digest '${DIGEST}'" >&2
+          exit 1
+        fi
+        # Sign the digest, which every tag of this build points to.
+        IMAGE="${TAGS%%,*}"
+        REF="${IMAGE%:*}@${DIGEST}"
+        DIR="${DIR#./}"
+        cosign sign --yes -a "dir=${DIR}" "${REF}"
+        cosign verify "${REF}" -a "dir=${DIR}" \
+          --certificate-identity "${CERTIFICATE_IDENTITY}" \
+          --certificate-oidc-issuer https://token.actions.githubusercontent.com > /dev/null

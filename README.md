@@ -36,6 +36,24 @@ GitHub Actions does the following each time commits are pushed to a branch.
         1. Tag the built image with each tag listed in `BRANCH` file.
             - See [Branch naming](#branch-naming) section for details.
         2. Push the tagged image to ghcr.io.
+    4. Sign the pushed image with [cosign](https://github.com/sigstore/cosign) (keyless).
+       See [Signatures](#signatures).
+
+## Signatures
+
+Images pushed by the `main` workflow are signed with cosign (keyless) by the identity of the workflow.
+The signature records the directory the image was built from as the annotation `dir`.
+Every directory shares this identity, so check `dir` to know that the image was built from the expected directory.
+Use cosign v3 or later, without logging in; cosign v2 does not find signatures made by cosign v3, which the workflow uses:
+
+```sh
+cosign verify ghcr.io/cybozu/<image>:<tag> \
+  --certificate-identity https://github.com/cybozu/neco-containers/.github/workflows/main.yaml@refs/heads/main \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  -a dir=<directory>
+```
+
+Images pushed before signing was introduced, and those built by other workflows, are not signed.
 
 ## Tag naming
 
