@@ -2,7 +2,7 @@
 # This image is designed specifically for Argo CD.
 # Note: Upstream tools (xx, stager, gomplate, config.docker.yaml, docker-entrypoint)
 #       are intentionally excluded since they are unnecessary here.
-FROM ghcr.io/cybozu/golang:1.26.10.2_noble@sha256:8d900a9ee78c02dbe4e2d2e23800c4d21714dfaf8c679935afa668ca0993a0e4 AS build
+FROM ghcr.io/cybozu/golang:1.26.12.1_noble@sha256:519503a7ead6dcd42967f7afb5c0dfada638ee55c479635588d31c62f054bd2f AS build
 ENV GOPROXY=https://golang.flatt.tech
 
 ARG DEX_VERSION=2.45.1
@@ -20,7 +20,7 @@ ENV CGO_ENABLED=1
 RUN --mount=type=secret,id=netrc,target=/root/.netrc \
     make release-binary VERSION=v${DEX_VERSION}
 
-FROM ghcr.io/cybozu/ubuntu:24.04.20261113@sha256:74243e15b3f04c67d11f86a43092d1e54f73ee8a1049f3175ea8b87273abc723
+FROM ghcr.io/cybozu/ubuntu:24.04.20261223@sha256:538dbf801b6cb2a422f44cac13c7d437b5d1e8e46d63c2d8075314505181a12f
 LABEL org.opencontainers.image.source="https://github.com/cybozu/neco-containers"
 
 COPY --from=build /go/bin/dex /usr/local/bin/dex

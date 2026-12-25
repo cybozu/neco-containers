@@ -1,7 +1,7 @@
 # Refer to this Dockerfile: https://github.com/redis/docker-library-redis/blob/v8.2.7/debian/Dockerfile
 
 # Stage1: build from source
-FROM ghcr.io/cybozu/ubuntu-dev:24.04.20261113@sha256:2c90f68b52f072ab73109ea70193699c7bb09b85bfaf258f290ba4f8ef0b8095 AS build
+FROM ghcr.io/cybozu/ubuntu-dev:24.04.20261223@sha256:24530b4bd1984aad2966a5694ddd65bc79fca6724ed8c58b67b4955bea0e20c2 AS build
 
 ARG REDIS_VERSION=8.2.7
 ARG REDIS_DOWNLOAD_URL=https://github.com/redis/redis/archive/refs/tags/${REDIS_VERSION}.tar.gz
@@ -35,7 +35,7 @@ RUN mkdir -p /usr/src/redis \
     && BUILD_TLS=yes make -C /usr/src/redis PREFIX=/usr/local/redis install
 
 # Stage2: setup runtime container
-FROM ghcr.io/cybozu/ubuntu:24.04.20261113@sha256:74243e15b3f04c67d11f86a43092d1e54f73ee8a1049f3175ea8b87273abc723
+FROM ghcr.io/cybozu/ubuntu:24.04.20261223@sha256:538dbf801b6cb2a422f44cac13c7d437b5d1e8e46d63c2d8075314505181a12f
 LABEL org.opencontainers.image.source="https://github.com/cybozu/neco-containers"
 LABEL org.opencontainers.image.licenses="AGPL-3.0-only"
 

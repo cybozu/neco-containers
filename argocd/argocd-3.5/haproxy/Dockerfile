@@ -1,5 +1,5 @@
 # ref. https://github.com/docker-library/haproxy/blob/master/3.0/Dockerfile
-FROM ghcr.io/cybozu/ubuntu-dev:24.04.20261021@sha256:96f5e68ff021457cf07c82510d5be3c3c69bf20c1109e32c604b0b516de7eec6 AS build
+FROM ghcr.io/cybozu/ubuntu-dev:24.04.20261223@sha256:24530b4bd1984aad2966a5694ddd65bc79fca6724ed8c58b67b4955bea0e20c2 AS build
 
 ARG HAPROXY_VERSION=3.0.27
 ARG HAPROXY_URL=https://www.haproxy.org/download/3.0/src/haproxy-${HAPROXY_VERSION}.tar.gz
@@ -31,7 +31,7 @@ RUN wget -O haproxy.tar.gz "$HAPROXY_URL" && \
     make -C /tmp/haproxy -j "$(nproc)" all $makeOpts && \
     make -C /tmp/haproxy install-bin $makeOpts
 
-FROM ghcr.io/cybozu/ubuntu:24.04.20261021@sha256:7bc89f8e6e4dfe609ca671526e3bbee91753422b8a766d90cef4de8b7c73a3b9
+FROM ghcr.io/cybozu/ubuntu:24.04.20261223@sha256:538dbf801b6cb2a422f44cac13c7d437b5d1e8e46d63c2d8075314505181a12f
 LABEL org.opencontainers.image.source="https://github.com/cybozu/neco-containers"
 
 # runtime does not need -dev packages
