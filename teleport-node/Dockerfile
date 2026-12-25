@@ -1,11 +1,11 @@
 # Stage1: download teleport source code
 FROM scratch AS teleport-src
-ARG TELEPORT_VERSION=18.11.1
-ADD --checksum=sha256:a95bddd445dc3f93d91493b48e73d39959bbc4d4d00cd93fea34b3d02c3ba1da \
+ARG TELEPORT_VERSION=18.11.10
+ADD --checksum=sha256:59462f339440cda54cef30e554e0e1322a05eadbff84d062d1085e4a8ed7eb6d \
     https://github.com/gravitational/teleport/archive/refs/tags/v${TELEPORT_VERSION}.tar.gz /src.tar.gz
 
 # Stage2: build from source
-FROM ghcr.io/cybozu/golang:1.25.14.1_noble@sha256:1b449b9c9d5f41d55fb70370466555a96588c5ec83976b8fef669f2f05a8ed16 AS build
+FROM ghcr.io/cybozu/golang:1.26.10.2_noble@sha256:8d900a9ee78c02dbe4e2d2e23800c4d21714dfaf8c679935afa668ca0993a0e4 AS build
 ENV GOPROXY=https://golang.flatt.tech
 WORKDIR /work/teleport
 RUN --mount=type=bind,from=teleport-src,source=/src.tar.gz,target=/tmp/src.tar.gz \
@@ -14,7 +14,7 @@ RUN --mount=type=secret,id=netrc,target=/root/.netrc \
     make build/teleport OS=linux WEBASSETS_SKIP_BUILD=1
 
 # Stage3: setup runtime container
-FROM ghcr.io/cybozu/ubuntu-debug:24.04.20261113@sha256:ac771362359ae72326b532f146ea31b595a01f92a6ecd402db6b27ef88a8a091
+FROM ghcr.io/cybozu/ubuntu-debug:24.04.20261225@sha256:27cbfb038254a8f817bbf065e78fde639ea0a8f14e33171bed0fb0c34f8b6c5b
 LABEL org.opencontainers.image.source="https://github.com/cybozu/neco-containers"
 
 RUN apt-get update && \
