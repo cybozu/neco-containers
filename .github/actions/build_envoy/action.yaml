@@ -80,8 +80,17 @@ runs:
         # Envoy uses the hermetic LLVM toolchain (MODULE.bazel), but its linker (ld.lld)
         # requires libxml2.so.2 on the host.
         # https://github.com/envoyproxy/envoy/blob/v1.40.2/bazel/README.md#linux
-        sudo apt-get update
-        sudo apt-get install -y --no-install-recommends libxml2
+        # The runner is actually ubuntu 26.04, which only provides libxml2.so.16 (libxml2-16),
+        # so install the ubuntu 24.04 packages. libicu74 is a dependency of libxml2.
+        # When updating envoy, check whether this workaround is still needed.
+        LIBICU_DEB=libicu74_74.2-1ubuntu3_amd64.deb
+        LIBXML2_DEB=libxml2_2.9.14+dfsg-1.3ubuntu3_amd64.deb
+        curl -fsSLO "http://archive.ubuntu.com/ubuntu/pool/main/i/icu/${LIBICU_DEB}"
+        curl -fsSLO "http://archive.ubuntu.com/ubuntu/pool/main/libx/libxml2/${LIBXML2_DEB}"
+        echo "d29c97a21a3e3254731cfac186e4d4e611e5e67d2c9a0430f6acfbd9acaefa2e  ${LIBICU_DEB}" | sha256sum --check
+        echo "8c4efd7abe155df3cf0f9b64d659f2d866215785f8e8c44234fbb341d58cc967  ${LIBXML2_DEB}" | sha256sum --check
+        sudo dpkg -i "${LIBICU_DEB}" "${LIBXML2_DEB}"
+        rm "${LIBICU_DEB}" "${LIBXML2_DEB}"
 
         # Clone Envoy repository
         git init envoy; cd envoy;
