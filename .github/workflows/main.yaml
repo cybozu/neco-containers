@@ -129,7 +129,7 @@ jobs:
         uses: ./.github/actions/build_envoy
         with:
           push: ${{ github.event_name == 'push' && github.ref_name == 'main' }}
-          envoy_commit_sha: d098c69f64497010931e92fb6f580ee67638fa51
+          envoy_commit_sha: b2d89e0ae53916f28770771fbdd49c5c99c5c5a2
           takumi-guard-bot-id: ${{ vars.TAKUMI_GUARD_BOT_ID }}
 
   scan_envoy_image:

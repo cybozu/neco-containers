@@ -1,10 +1,10 @@
 # Contour container image
 
 # Stage1: build from source
-FROM ghcr.io/cybozu/golang:1.27.3.1_resolute@sha256:56354d624535147898457543f53b6b42bebd671817e0ec322b610b1370c98f2c AS build
+FROM ghcr.io/cybozu/golang:1.27.4.2_resolute@sha256:0ddbebb97d9fefa0961dd10fdccedc40a4b805d28f21f21d92faa2f7b071d2f1 AS build
 
-ARG CONTOUR_VERSION=1.33.7
-ARG CONTOUR_SHA=81c4e28c38177ed1f3a3265389a86f8926c332cb
+ARG CONTOUR_VERSION=1.34.0
+ARG CONTOUR_SHA=ac4be5072b7e6a17f6a7d66f5de501343bf67916
 
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 RUN git init /work/contour \

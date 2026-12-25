@@ -1,6 +1,6 @@
 module github.com/cybozu/neco-containers/envoy
 
-go 1.27.3
+go 1.27.4
 
 require (
 	github.com/cybozu-go/log v1.7.0
